@@ -25,6 +25,84 @@ async function checkControls(page, label) {
   assert.deepEqual(violations, [], label + ' ' + JSON.stringify(violations.slice(0, 10)));
 }
 
+// Ordinary asset punctuation must survive import, selection and autosave.
+const assetName = `Scout's "Pike" & Guard <Large>`;
+const boneName = `Palm<Left>&"A"'s`;
+const roleName = `Glove <Left> & "Grip"`;
+const characterId = 'person-' + assetName;
+const libraryId = 'item-' + assetName;
+const weaponId = 'slot-' + assetName;
+const jsonFile = data => ({
+  name: 'punctuation.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)),
+});
+
+async function check2dAssets(page) {
+  const skeleton = {
+    name: assetName, facing: 'Front & <Left>', bbox: { x: [-1,1], z: [0,2] },
+    bones: [{ name: boneName, head: [0,0,1], tail: [0,0,1.5], deform: true }],
+  };
+  await page.locator('#fileSkel').setInputFiles(jsonFile(skeleton));
+  await page.waitForFunction(label => document.querySelector('#svg [data-bone]')?.dataset.bone === label, boneName);
+  assert.equal(await page.locator('.charcard.active .nm').textContent(), assetName);
+  await page.locator('#pickBone').selectOption({ value: boneName });
+  assert.equal(await page.locator('#pickBone').inputValue(), boneName);
+  const src = await page.evaluate(() => document.createElement('canvas').toDataURL());
+  await page.locator('#fileProject').setInputFiles(jsonFile({
+    format: 'sprite-motion.project', version: 3, activeChar: characterId,
+    library: [{ id: libraryId, name: assetName, src, aspect: 1 }],
+    characters: [{ id: characterId, name: assetName, skeleton,
+      weapons: [{ id: weaponId, libId: libraryId, bone: boneName, rotationDeg: 12.5,
+        offset: [0.25,0], scale: 0.8, depthY: 0.01 }] }],
+  }));
+  async function checkSelection() {
+    const button = page.locator('[data-selw]');
+    await button.waitFor();
+    for (const [key,id] of [
+      ['cid', characterId], ['delchar', characterId], ['nm', characterId],
+      ['lib', libraryId], ['dellib', libraryId], ['selw', weaponId], ['wid', weaponId], ['bone', boneName],
+    ]) {
+      assert.equal(await page.locator('[data-' + key + ']').getAttribute('data-' + key), id, key);
+    }
+    await button.click();
+    assert.equal(await page.locator('.insp-title .chip').textContent(), boneName);
+    assert.equal(await page.locator('.insp-title .chip > *').count(), 0);
+    assert.equal(await page.locator('#wp-bone').inputValue(), boneName);
+    assert.equal(await page.locator('#wp-rotn').inputValue(), '12.5');
+    assert.equal(await page.locator('#svg [data-rot]').getAttribute('data-rot'), weaponId);
+    assert.equal(await page.locator('#svg [data-scl]').getAttribute('data-scl'), weaponId);
+  }
+  await checkSelection();
+  await page.waitForFunction(id => JSON.parse(localStorage.getItem('spritemotion.session.v2'))?.activeChar === id, characterId);
+  await page.reload();
+  await page.locator('#rsRestore').click();
+  await checkSelection();
+}
+
+async function check3dAssets(page) {
+  // Minimal embedded glTF with a named joint. No external files or textures.
+  const rig = {
+    asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }],
+    nodes: [{ name: 'Root', children: [1] }, { name: boneName, translation: [0,1,0] }],
+    skins: [{ joints: [0,1] }],
+  };
+  const glb = Buffer.from(JSON.stringify(rig)).toString('base64');
+  await page.locator('#fileProj').setInputFiles(jsonFile({
+    format: 'sprite-motion.project3d', version: 4, activeCharId: characterId,
+    library: [{ id: libraryId, name: assetName, isBox: true }],
+    characters: [{ id: characterId, name: assetName, glb, selectedBone: boneName,
+      roleMap: { [roleName]: boneName }, roleConfirmed: true }],
+  }));
+  await page.waitForFunction(name => window.__sm.activeChar()?.name === name, assetName);
+  assert.equal(await page.locator('.pickChar').textContent(), assetName);
+  assert.equal(await page.locator('#vp-readout .am').first().textContent(), boneName);
+  assert.equal(await page.locator('#vp-readout .hl').first().textContent(), '[' + roleName + ']');
+  assert.equal(await page.locator('#vp-readout span > *').count(), 0);
+  assert.equal(await page.locator('#libList .nm').textContent(), assetName);
+  await page.locator('#libList [data-place]').click();
+  assert.equal(await page.locator('#wBone').textContent(), boneName);
+  assert.equal(await page.locator('#inspector .kv .v').first().textContent(), assetName);
+}
+
 try {
   for (const name of ['sprite-motion', 'sprite-motion.slim', 'sprite-motion-3d']) {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
@@ -102,6 +180,9 @@ try {
       await view.press('ArrowUp');
       await checkControls(page, name + ' demo inspector');
     }
+    if (name.endsWith('-3d')) await check3dAssets(page);
+    else await check2dAssets(page);
+    console.log(name + ' preserved asset punctuation and selection');
     assert.deepEqual(errors, []);
     console.log(name + ' passed accessible name and contrast checks');
     await page.close();
