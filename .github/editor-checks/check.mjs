@@ -54,6 +54,37 @@ try {
       // Both asynchronous image callbacks redraw the inspector.
       await page.locator('.charcard.active .thumb img').waitFor();
       await page.locator('[data-lib]').first().waitFor();
+      const frame = await page.evaluate(() => {
+        const svg = document.querySelector('#svg');
+        const stage = document.querySelector('#stage');
+        const sprite = svg.querySelector('[data-layer="sprite"] image');
+        const weapon = svg.querySelector('[data-wid]');
+        const matrix = svg.getScreenCTM.bind(svg);
+        const bounds = stage.getBoundingClientRect.bind(stage);
+        let reads = 0;
+        svg.getScreenCTM = () => { reads++; return matrix(); };
+        stage.getBoundingClientRect = () => { reads++; return bounds(); };
+        try {
+          const oldView = svg.getAttribute('viewBox');
+          svg.dispatchEvent(new WheelEvent('wheel', { deltaY: 40, clientX: 650, clientY: 360 }));
+          const result = {
+            moved: svg.getAttribute('viewBox') !== oldView,
+            spriteRetained: sprite?.isConnected && !!sprite.getAttribute('href'),
+            reads,
+          };
+          const joint = svg.querySelector('[data-bone]');
+          weapon?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+          result.weaponSelected = !!document.querySelector('#wp-bone');
+          result.jointRetained = joint?.isConnected;
+          return result;
+        } finally {
+          delete svg.getScreenCTM;
+          delete stage.getBoundingClientRect;
+        }
+      });
+      assert.ok(frame.moved && frame.spriteRetained && frame.weaponSelected && frame.jointRetained, JSON.stringify(frame));
+      assert.ok(frame.reads > 0 && frame.reads <= 5, JSON.stringify(frame));
+      console.log(name, 'zoom geometry reads', frame.reads);
       await page.locator('[data-bone]').first().dispatchEvent('pointerdown', { clientX: 600, clientY: 400 });
       await page.mouse.up();
       for (const endpoint of ['head', 'tail']) {
