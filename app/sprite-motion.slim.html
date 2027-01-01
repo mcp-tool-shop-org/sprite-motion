@@ -542,21 +542,16 @@
   function cursorBone(cx,cy){ var p=clientToSvg(cx,cy); return [p[0], -p[1]]; }
 
   // forward map: bone-space (x,z) -> stage-local pixels (accounts for letterbox via CTM)
-  function userToStage(ux,uz){
-    var m=svg.getScreenCTM(); if(!m) return null;
-    var sy=-uz; // svg-y
-    var px=m.a*ux + m.c*sy + m.e;
-    var py=m.b*ux + m.d*sy + m.f;
-    var rc=stage.getBoundingClientRect();
-    return [px-rc.left, py-rc.top];
-  }
-
   // axis rulers in the fixed gutters: ticks where bone-space gridlines project
   var GUT_L=50, GUT_B=26;
   function rlabel(n){ if(Math.abs(n)<1e-9) return "0"; return n.toFixed(Math.abs(n)<0.1?3:2).replace(/(\.\d*?)0+$/,"$1").replace(/\.$/,""); }
   function renderRulers(){
     var m=svg.getScreenCTM(); if(!m){ return; }
     var rc=stage.getBoundingClientRect();
+    // All ticks share the same layout snapshot. Do not read geometry in the loops.
+    function userToStage(x,z){
+      return [m.a*x - m.c*z + m.e - rc.left, m.b*x - m.d*z + m.f - rc.top];
+    }
     var plotW=rc.width-GUT_L, plotH=rc.height-GUT_B;
     if(plotW<=0||plotH<=0) return;
     var v=S.view;
@@ -628,13 +623,41 @@
 
   function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
 
+  // Keep stable layers in paint order. Image bytes never enter generated markup.
+  var canvasRoot=document.createElementNS(svg.namespaceURI,"g");
+  svg.appendChild(canvasRoot);
+  var layers=new Map();
+  function paintLayer(name,parts,sources){
+    var layer=layers.get(name);
+    if(!layer){
+      layer={node:document.createElementNS(svg.namespaceURI,"g")};
+      layer.node.dataset.layer=name;
+      canvasRoot.appendChild(layer.node);
+      layers.set(name,layer);
+    }
+    var markup=parts.join("");
+    parts.length=0;
+    if(markup!==layer.markup){
+      layer.node.innerHTML=markup;
+      layer.markup=markup;
+      layer.images=layer.node.querySelectorAll("image");
+      layer.sources=[];
+    }
+    if(sources) layer.images.forEach(function(image,i){
+      if(layer.sources[i]!==sources[i]){
+        image.setAttribute("href",sources[i]);
+        layer.sources[i]=sources[i];
+      }
+    });
+  }
   function renderCanvas(){
     var v=S.view;
     svg.setAttribute("viewBox", v.x+" "+v.y+" "+v.w+" "+v.h);
     var r = v.w*0.009;                  // joint radius (≈constant on-screen)
     var sk=skelH();
     var out=[];
-    if(S.show.preview25) out.push('<g transform="scale(1,'+PREV_COS+')">');
+    if(S.show.preview25) canvasRoot.setAttribute("transform","scale(1,"+PREV_COS+")");
+    else canvasRoot.removeAttribute("transform");
 
     // ---- grid (three tiers: minor / major / axis) ----
     if(S.show.grid){
@@ -671,13 +694,18 @@
       out.push('</g>');
     }
 
+    paintLayer("grid",out);
+
     // ---- sprite ----
     if(S.show.sprite && S.sprite.src && S.sprite.visible){
       var sw=S.sprite.height*S.sprite.aspect;
-      out.push('<image href="'+esc(S.sprite.src)+'" xlink:href="'+esc(S.sprite.src)+'" x="'+(S.sprite.cx-sw/2)+'" y="'+(-(S.sprite.cz+S.sprite.height/2))+'" width="'+sw+'" height="'+S.sprite.height+'" opacity="'+S.sprite.opacity+'" preserveAspectRatio="xMidYMid meet" style="pointer-events:none"/>');
+      out.push('<image x="'+(S.sprite.cx-sw/2)+'" y="'+(-(S.sprite.cz+S.sprite.height/2))+'" width="'+sw+'" height="'+S.sprite.height+'" opacity="'+S.sprite.opacity+'" preserveAspectRatio="xMidYMid meet" style="pointer-events:none"/>');
     }
 
+    paintLayer("sprite",out,[S.sprite.src]);
+
     // ---- weapons ----
+    var weaponImages=[];
     S.weapons.forEach(function(w){
       var b=boneByName(w.bone); if(!b) return;
       var ax=b.head[0]+w.offset[0], az=b.head[2]+w.offset[1];
@@ -686,15 +714,16 @@
       var ix=gx-w.grip[0]*wd, iy=gy-w.grip[1]*h;
       var sel=(S.sel.kind==="weapon" && S.sel.id===w.id);
       out.push('<g transform="rotate('+w.rotationDeg+' '+gx+' '+gy+')">');
-      out.push('<image href="'+esc(w.src)+'" xlink:href="'+esc(w.src)+'" x="'+ix+'" y="'+iy+'" width="'+wd+'" height="'+h+'" preserveAspectRatio="xMidYMid meet" data-wid="'+w.id+'" style="cursor:grab;filter:drop-shadow(0 '+(v.h*0.004)+'px '+(v.h*0.004)+'px rgba(0,0,0,.55))"/>');
+      weaponImages.push(w.src);
+      out.push('<image x="'+ix+'" y="'+iy+'" width="'+wd+'" height="'+h+'" preserveAspectRatio="xMidYMid meet" data-wid="'+esc(w.id)+'" style="cursor:grab;filter:drop-shadow(0 '+(v.h*0.004)+'px '+(v.h*0.004)+'px rgba(0,0,0,.55))"/>');
       if(sel){
         out.push('<rect x="'+ix+'" y="'+iy+'" width="'+wd+'" height="'+h+'" fill="none" stroke="#f0a830" stroke-width="1.2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>');
         // rotate handle (sticks up from grip)
         var rl=v.w*0.085;
         out.push('<line x1="'+gx+'" y1="'+gy+'" x2="'+gx+'" y2="'+(gy-rl)+'" stroke="#f0a830" stroke-width="1.2" vector-effect="non-scaling-stroke"/>');
-        out.push('<circle cx="'+gx+'" cy="'+(gy-rl)+'" r="'+(r*0.85)+'" fill="#16161a" stroke="#f0a830" stroke-width="1.4" vector-effect="non-scaling-stroke" data-rot="'+w.id+'" style="cursor:grab"/>');
+        out.push('<circle cx="'+gx+'" cy="'+(gy-rl)+'" r="'+(r*0.85)+'" fill="#16161a" stroke="#f0a830" stroke-width="1.4" vector-effect="non-scaling-stroke" data-rot="'+esc(w.id)+'" style="cursor:grab"/>');
         // scale handle (bottom-right corner of bbox)
-        out.push('<rect x="'+(ix+wd-r*0.8)+'" y="'+(iy+h-r*0.8)+'" width="'+(r*1.6)+'" height="'+(r*1.6)+'" fill="#16161a" stroke="#f0a830" stroke-width="1.4" vector-effect="non-scaling-stroke" data-scl="'+w.id+'" style="cursor:nwse-resize"/>');
+        out.push('<rect x="'+(ix+wd-r*0.8)+'" y="'+(iy+h-r*0.8)+'" width="'+(r*1.6)+'" height="'+(r*1.6)+'" fill="#16161a" stroke="#f0a830" stroke-width="1.4" vector-effect="non-scaling-stroke" data-scl="'+esc(w.id)+'" style="cursor:nwse-resize"/>');
       }
       // grip-anchor marker (amber) + tip-anchor marker (cyan, the striking end)
       out.push('<circle cx="'+gx+'" cy="'+gy+'" r="'+(r*0.62)+'" fill="#f0a830" stroke="#16161a" stroke-width="1.2" vector-effect="non-scaling-stroke" style="pointer-events:none"/>');
@@ -703,6 +732,8 @@
       out.push('<circle cx="'+tpx+'" cy="'+tpy+'" r="'+(r*0.17)+'" fill="#7fd4e6" vector-effect="non-scaling-stroke" style="pointer-events:none"/>');
       out.push('</g>');
     });
+
+    paintLayer("weapons",out,weaponImages);
 
     // ---- skeleton ----
     if(S.show.bones && S.skeleton){
@@ -722,10 +753,12 @@
         if(sel){
           out.push('<circle cx="'+hx+'" cy="'+hy+'" r="'+(r*2.1)+'" fill="none" stroke="#f0a830" stroke-width="1.2" opacity="0.5" vector-effect="non-scaling-stroke" style="pointer-events:none"/>');
         }
-        out.push('<circle cx="'+hx+'" cy="'+hy+'" r="'+(sel?r*1.45:r)+'" fill="'+(sel?'#f0a830':'#cfd6dd')+'" stroke="#16161a" stroke-width="1" vector-effect="non-scaling-stroke" data-bone="'+b.name+'" style="cursor:grab"/>');
+        out.push('<circle cx="'+hx+'" cy="'+hy+'" r="'+(sel?r*1.45:r)+'" fill="'+(sel?'#f0a830':'#cfd6dd')+'" stroke="#16161a" stroke-width="1" vector-effect="non-scaling-stroke" data-bone="'+esc(b.name)+'" style="cursor:grab"/>');
       });
       out.push('</g>');
     }
+
+    paintLayer("skeleton",out);
 
     // ---- snap indicator ----
     if(SNAP.target){
@@ -734,49 +767,8 @@
       out.push('<circle cx="'+sxn+'" cy="'+syn+'" r="'+(r*0.5)+'" fill="#f0a830" vector-effect="non-scaling-stroke" style="pointer-events:none"/>');
     }
 
-    if(S.show.preview25) out.push('</g>');
-
-    svg.innerHTML = out.join("");
+    paintLayer("snap",out);
     renderRulers();
-
-    // wire pointer-down on interactive elements
-    svg.querySelectorAll("[data-bone]").forEach(function(el){
-      el.addEventListener("pointerdown", function(e){
-        e.stopPropagation();
-        if(S.show.preview25) return;
-        var name=el.getAttribute("data-bone"); var b=boneByName(name);
-        select("bone",name);
-        dragState={kind:"bone",id:name,start:cursorBone(e.clientX,e.clientY),val:[b.head[0],b.head[2]]};
-      });
-    });
-    svg.querySelectorAll("[data-wid]").forEach(function(el){
-      el.addEventListener("pointerdown", function(e){
-        e.stopPropagation();
-        if(S.show.preview25) return;
-        var id=el.getAttribute("data-wid"); var w=S.weapons.find(function(x){return x.id===id;});
-        select("weapon",id);
-        dragState={kind:"weapon",id:id,start:cursorBone(e.clientX,e.clientY),val:[w.offset[0],w.offset[1]]};
-      });
-    });
-    svg.querySelectorAll("[data-rot]").forEach(function(el){
-      el.addEventListener("pointerdown", function(e){
-        e.stopPropagation();
-        if(S.show.preview25) return;
-        dragState={kind:"rotate",id:el.getAttribute("data-rot")};
-      });
-    });
-    svg.querySelectorAll("[data-scl]").forEach(function(el){
-      el.addEventListener("pointerdown", function(e){
-        e.stopPropagation();
-        if(S.show.preview25) return;
-        var id=el.getAttribute("data-scl"); var w=S.weapons.find(function(x){return x.id===id;});
-        var c=cursorBone(e.clientX,e.clientY); var b=boneByName(w.bone);
-        var gx=b.head[0]+w.offset[0], gz=b.head[2]+w.offset[1];
-        var d=Math.hypot(c[0]-gx,c[1]-gz);
-        dragState={kind:"scale",id:id,start:d||1e-4,val:w.scale};
-      });
-    });
-
     if(typeof autosave==="function") autosave();
   }
 
@@ -1063,6 +1055,35 @@
   // ---------- pan / zoom / drag ----------
   svg.addEventListener("pointerdown", function(e){
     if(e.button!==0) return; // left button only; right-click is reserved for the command palette
+    // One delegated listener survives layer replacements and view changes.
+    var el=e.target.closest("[data-bone],[data-wid],[data-rot],[data-scl]");
+    if(el){
+      e.stopPropagation();
+      if(S.show.preview25) return;
+      var start=cursorBone(e.clientX,e.clientY);
+      if(el.hasAttribute("data-bone")){
+        var name=el.dataset.bone, bone=boneByName(name);
+        if(!bone) return;
+        select("bone",name);
+        dragState={kind:"bone",id:name,start:start,val:[bone.head[0],bone.head[2]]};
+      }else if(el.hasAttribute("data-rot")){
+        dragState={kind:"rotate",id:el.dataset.rot};
+      }else{
+        var id=el.dataset.wid||el.dataset.scl;
+        var w=S.weapons.find(function(x){ return String(x.id)===id; });
+        if(!w) return;
+        if(el.hasAttribute("data-wid")){
+          select("weapon",w.id);
+          dragState={kind:"weapon",id:w.id,start:start,val:[w.offset[0],w.offset[1]]};
+        }else{
+          var b=boneByName(w.bone);
+          if(!b) return;
+          var gx=b.head[0]+w.offset[0], gz=b.head[2]+w.offset[1];
+          dragState={kind:"scale",id:w.id,start:Math.hypot(start[0]-gx,start[1]-gz)||1e-4,val:w.scale};
+        }
+      }
+      return;
+    }
     // background = pan + deselect
     select(null,null);
     dragState={kind:"pan", startClient:[e.clientX,e.clientY], startView:{x:S.view.x,y:S.view.y,w:S.view.w,h:S.view.h}};
