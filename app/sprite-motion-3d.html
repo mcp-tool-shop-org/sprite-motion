@@ -597,7 +597,7 @@ function placeWeapon(asset, charId, boneName, opts){
   bone.add(obj);
   if(opts&&opts.position) obj.position.fromArray(opts.position);
   if(opts&&opts.quaternion) obj.quaternion.fromArray(opts.quaternion);
-  if(opts&&opts.scale!=null) obj.scale.setScalar(opts.scale);
+  if(opts&&Number.isFinite(opts.scale)) obj.scale.setScalar(opts.scale);
   buildAnchorMarkers(w);
   c.weapons.push(w);
   return w;
@@ -708,7 +708,7 @@ function applyPreset(w, p){
   }
   w.object.position.fromArray(p.position);
   w.object.quaternion.fromArray(p.quaternion);
-  w.object.scale.setScalar(p.scale);
+  if(Number.isFinite(p.scale)) w.object.scale.setScalar(p.scale);
   w.gripLocal=p.gripLocal.slice(); w.tipLocal=p.tipLocal.slice();
   buildAnchorMarkers(w);
 }
@@ -900,7 +900,7 @@ function setNdc(e){
 renderer.domElement.addEventListener('pointerdown',e=>{ downPos={x:e.clientX,y:e.clientY}; pointerMoved=false; });
 renderer.domElement.addEventListener('pointermove',e=>{
   if(downPos && (Math.abs(e.clientX-downPos.x)>3||Math.abs(e.clientY-downPos.y)>3)) pointerMoved=true;
-  updateReadout(e);
+  updateReadout();
 });
 renderer.domElement.addEventListener('pointerup',e=>{
   if(pointerMoved){ downPos=null; return; }
@@ -965,17 +965,32 @@ renderer.domElement.addEventListener('dblclick',e=>{
 });
 
 // ============================================================ readout
-function updateReadout(e){
-  const c=activeChar();
-  let html='';
-  const b=boneByName(c, selBoneName);
-  if(b){ const bw=new THREE.Vector3(); b.getWorldPosition(bw);
-    const role=c?roleOfBone(c,selBoneName):null;
-    html+=`<span class="am">${selBoneName}</span>${role?` <span class="hl">[${role}]</span>`:''}  <span class="hl">${fmt(bw.x)} ${fmt(bw.y)} ${fmt(bw.z)}</span><br>`; }
-  const w=selWeapon();
-  if(w){ const ap=attachPoint(c,w); html+=`attach  <span class="am">${fmt(ap[0])} ${fmt(ap[1])} ${fmt(ap[2])}</span>`; }
-  if(!html) html='<span style="color:var(--dim2)">load a character to begin</span>';
-  $('#vp-readout').innerHTML=html;
+function updateReadout(){
+  const c=activeChar(), b=boneByName(c,selBoneName), w=selWeapon();
+  const out=document.createDocumentFragment();
+  function label(cls,text){
+    const span=document.createElement('span');
+    span.className=cls;
+    span.textContent=text;
+    out.append(span);
+    return span;
+  }
+  if(b){
+    const bw=new THREE.Vector3();
+    b.getWorldPosition(bw);
+    const role=roleOfBone(c,selBoneName);
+    label('am',selBoneName);
+    if(role){ out.append(' '); label('hl','['+role+']'); }
+    out.append('  ');
+    label('hl',[bw.x,bw.y,bw.z].map(fmt).join(' '));
+    out.append(document.createElement('br'));
+  }
+  if(w){
+    out.append('attach  ');
+    label('am',attachPoint(c,w).map(fmt).join(' '));
+  }
+  if(!b&&!w) label('','load a character to begin').style.color='var(--dim2)';
+  $('#vp-readout').replaceChildren(out);
 }
 
 // ============================================================ camera framing & directions
@@ -1358,7 +1373,7 @@ async function deserializeProject(data, done){
   PRESETS=(data.presets&&data.presets.length)?data.presets.map(p=>JSON.parse(JSON.stringify(p))):BUILTIN_PRESETS.map(p=>JSON.parse(JSON.stringify(p)));
   POSES=(data.poses||[]).map(p=>JSON.parse(JSON.stringify(p)));
   // library
-  const libMap={};
+  const libMap=Object.create(null);
   for(const item of data.library||[]){
     const model=models.get(item);
     const asset=model ? addLibAssetFromObject(item.name,model.scene,model.buffer)
@@ -1367,7 +1382,7 @@ async function deserializeProject(data, done){
     asset.tipLocal=item.tipLocal||asset.tipLocal;
     libMap[item.id]=asset;
   }
-  const charRecs={};
+  const charRecs=Object.create(null);
   for(const cd of data.characters||[]){
     const model=models.get(cd);
     let rec;
@@ -1446,7 +1461,7 @@ function tick(){
 }
 
 // ============================================================ UI rendering
-function refreshAll(){ renderCharList(); renderBoneList(); renderRoles(); renderLibList(); renderInspector(); renderPresetList(); renderPoses(); updateCounts(); updateReadout({}); refreshToolbarCam(); }
+function refreshAll(){ renderCharList(); renderBoneList(); renderRoles(); renderLibList(); renderInspector(); renderPresetList(); renderPoses(); updateCounts(); updateReadout(); refreshToolbarCam(); }
 function updateCounts(){
   $('#charCnt').textContent=CHARS.length;
   const c=activeChar();
@@ -1461,7 +1476,7 @@ function renderCharList(){
     const row=document.createElement('div'); row.className='listrow'+(c.id===activeCharId?' sel':'');
     row.innerHTML=`<span class="swatch" style="background:${c.id===activeCharId?'#f0a830':'#5a5a64'}"></span>
       <button type="button" class="nm pickChar" aria-pressed="${c.id===activeCharId}">${esc(c.name)}</button><span class="sub">${c.weapons.length}w</span>
-      <button class="icbtn" data-del="${c.id}" title="remove">&#10005;</button>`;
+      <button class="icbtn" data-del="${esc(c.id)}" title="remove">&#10005;</button>`;
     row.addEventListener('click',e=>{
       if(e.target.closest('[data-del]')) return;
       setActiveChar(c.id);
@@ -1502,7 +1517,7 @@ function renderLibList(){
   LIB.forEach(l=>{
     const row=document.createElement('div'); row.className='listrow';
     row.innerHTML=`<span class="swatch" style="background:#8a6a3a"></span><span class="nm">${esc(l.name)}</span>
-      <button class="icbtn" data-place="${l.id}" title="place on active character">+</button>`;
+      <button class="icbtn" data-place="${esc(l.id)}" title="place on active character">+</button>`;
     row.querySelector('[data-place]').addEventListener('click',()=>{
       const c=activeChar(); if(!c){ toast('Load a character first'); return; }
       const w=placeWeapon(l, c.id, selBoneName||resolveRole(c,'hand'));
@@ -1540,12 +1555,12 @@ function renderRoles(){
   head.innerHTML=`<span class="k">confirmed</span><span class="v ${c.roleConfirmed?'':'amber'}">${c.roleConfirmed?'yes':'no'}</span>`;
   let rows='';
   ROLE_GROUPS.forEach(([g,roles])=>{
-    rows+=`<div class="rolegrp">${g}</div>`;
+    rows+=`<div class="rolegrp">${esc(g)}</div>`;
     roles.forEach(role=>{
       const bn=map[role]; const req=ROLE_REQUIRED.has(role);
-      const val= bn? `<span class="rbone">${esc(bn)}</span><button class="icbtn rclr" data-clr="${role}" title="unassign">&#10005;</button>`
+      const val= bn? `<span class="rbone">${esc(bn)}</span><button class="icbtn rclr" data-clr="${esc(role)}" title="unassign">&#10005;</button>`
                    : `<span class="rmiss ${req?'req':''}">&mdash;</span>`;
-      rows+=`<div class="rolerow${roleAssignMode===role?' sel':''}" data-role="${role}"><span class="jd"></span><button type="button" class="rname" aria-label="Assign ${role}">${role}</button>${val}</div>`;
+      rows+=`<div class="rolerow${roleAssignMode===role?' sel':''}" data-role="${esc(role)}"><span class="jd"></span><button type="button" class="rname" aria-label="Assign ${esc(role)}">${esc(role)}</button>${val}</div>`;
     });
   });
   list.innerHTML=(unmappedReq.length?`<div class="rolewarn">${unmappedReq.length} required role(s) unmapped</div>`:'')+rows;
@@ -1600,7 +1615,7 @@ function renderInspector(){
       <div class="axislab"><span>x</span><span>y</span><span>z</span></div>
       <div class="triplet">
         <input id="rx" aria-label="Weapon rotation in degrees X" value="${r4(deg(eu.x))}"><input id="ry" aria-label="Weapon rotation in degrees Y" value="${r4(deg(eu.y))}"><input id="rz" aria-label="Weapon rotation in degrees Z" value="${r4(deg(eu.z))}"></div></div>
-    <div class="rowflex"><label>scale</label><input type="range" id="scR" aria-label="Weapon scale" min="0.1" max="3" step="0.01" value="${s}"><input class="num" id="scN" aria-label="Weapon scale value" value="${r4(s)}"></div>
+    <div class="rowflex"><label>scale</label><input type="range" id="scR" aria-label="Weapon scale" min="0.1" max="3" step="0.01" value="${r4(s)}"><input class="num" id="scN" aria-label="Weapon scale value" value="${r4(s)}"></div>
 
     <div class="field"><label>anchors · weapon-local</label>
       <div class="anchor-row">
@@ -1811,7 +1826,7 @@ function renderPal(q){
   const list=$('#palList'); const f=palItems.filter(c=>fuzzy(q,c.l));
   palItems._f=f; palIdx=Math.min(palIdx,Math.max(0,f.length-1));
   if(!f.length){ list.innerHTML='<div class="pal-empty">No matching commands</div>'; return; }
-  list.innerHTML=f.map((c,i)=>`<div class="pal-item${i===palIdx?' active':''}" data-i="${i}">${esc(c.l)}<span class="g">${c.g}</span></div>`).join('');
+  list.innerHTML=f.map((c,i)=>`<div class="pal-item${i===palIdx?' active':''}" data-i="${i}">${esc(c.l)}<span class="g">${esc(c.g)}</span></div>`).join('');
   $$('#palList .pal-item').forEach(it=>{ it.addEventListener('click',()=>{ runPal(+it.dataset.i); }); it.addEventListener('mousemove',()=>{ palIdx=+it.dataset.i; highlightPal(); }); });
 }
 function highlightPal(){ $$('#palList .pal-item').forEach((it,i)=>it.classList.toggle('active',i===palIdx)); }
