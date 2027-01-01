@@ -184,6 +184,12 @@
     outline-offset: 2px;
   }
   input::placeholder, textarea::placeholder { color: var(--dim2); opacity: 1; }
+  button.brow, button.pickChar, button.rname {
+    background: transparent; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  button.brow { width: 100%; font-family: var(--mono); font-size: 11px; }
+  button.pickChar, button.rname { padding: 0; }
+  canvas:focus-visible { outline: 3px solid var(--amber); outline-offset: -4px; }
 </style>
 <script type="importmap">
 {
@@ -383,6 +389,10 @@ let activeCam = perspCam;
 const orbit = new OrbitControls(perspCam, renderer.domElement);
 orbit.enableDamping = true; orbit.dampingFactor=0.12;
 orbit.target.set(0,1.0,0);
+renderer.domElement.tabIndex=0;
+renderer.domElement.setAttribute('role','group');
+renderer.domElement.setAttribute('aria-label','3D viewport. Arrows pan. Shift and arrows rotate the selected bone. G moves, R rotates, S scales, V changes view.');
+renderer.domElement.addEventListener('pointerdown',()=>renderer.domElement.focus({ preventScroll:true }));
 
 const tc = new TransformControls(perspCam, renderer.domElement);
 tc.setSize(0.6);
@@ -1450,9 +1460,13 @@ function renderCharList(){
   CHARS.forEach(c=>{
     const row=document.createElement('div'); row.className='listrow'+(c.id===activeCharId?' sel':'');
     row.innerHTML=`<span class="swatch" style="background:${c.id===activeCharId?'#f0a830':'#5a5a64'}"></span>
-      <span class="nm">${esc(c.name)}</span><span class="sub">${c.weapons.length}w</span>
+      <button type="button" class="nm pickChar" aria-pressed="${c.id===activeCharId}">${esc(c.name)}</button><span class="sub">${c.weapons.length}w</span>
       <button class="icbtn" data-del="${c.id}" title="remove">&#10005;</button>`;
-    row.addEventListener('click',e=>{ if(e.target.closest('[data-del]')) return; setActiveChar(c.id); });
+    row.addEventListener('click',e=>{
+      if(e.target.closest('[data-del]')) return;
+      setActiveChar(c.id);
+      if(!e.detail) el.querySelector('.pickChar[aria-pressed="true"]')?.focus();
+    });
     row.querySelector('[data-del]').addEventListener('click',()=>removeCharacter(c.id));
     el.appendChild(row);
   });
@@ -1464,10 +1478,16 @@ function renderBoneList(){
   const f=boneFilter.toLowerCase();
   el.innerHTML='';
   c.bones.filter(b=>!f||b.name.toLowerCase().includes(f)).forEach(b=>{
-    const row=document.createElement('div'); row.className='brow'+(b.name===selBoneName?' sel':'');
+    const row=document.createElement('button');
+    row.type='button';
+    row.setAttribute('aria-pressed',String(b.name===selBoneName));
+    row.className='brow'+(b.name===selBoneName?' sel':'');
     const role=roleOf(b.name)==='hand'?'<span class="bx">hand</span>':'';
     row.innerHTML=`<span class="jd"></span>${esc(b.name)}${role}`;
-    row.addEventListener('click',()=>{ selectBone(b.name); });
+    row.addEventListener('click',e=>{
+      selectBone(b.name);
+      if(!e.detail) el.querySelector('.brow.sel')?.focus();
+    });
     el.appendChild(row);
   });
   const b=boneByName(c,selBoneName);
@@ -1525,7 +1545,7 @@ function renderRoles(){
       const bn=map[role]; const req=ROLE_REQUIRED.has(role);
       const val= bn? `<span class="rbone">${esc(bn)}</span><button class="icbtn rclr" data-clr="${role}" title="unassign">&#10005;</button>`
                    : `<span class="rmiss ${req?'req':''}">&mdash;</span>`;
-      rows+=`<div class="rolerow${roleAssignMode===role?' sel':''}" data-role="${role}"><span class="jd"></span><span class="rname">${role}</span>${val}</div>`;
+      rows+=`<div class="rolerow${roleAssignMode===role?' sel':''}" data-role="${role}"><span class="jd"></span><button type="button" class="rname" aria-label="Assign ${role}">${role}</button>${val}</div>`;
     });
   });
   list.innerHTML=(unmappedReq.length?`<div class="rolewarn">${unmappedReq.length} required role(s) unmapped</div>`:'')+rows;
@@ -1811,14 +1831,30 @@ addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='k'){ e.preventDefault(); openPalette(); return; }
   const tag=(e.target.tagName||'').toLowerCase(); if(tag==='input'||tag==='textarea') return;
   if(e.key==='Escape'){ if(anchorMode){ anchorMode=null; setArm(); } if(roleAssignMode){ roleAssignMode=null; updateBanner(); renderRoles(); } closePalette(); return; }
-  // arrow keys rotate the selected bone (FK nudge)
+  if(e.target!==renderer.domElement || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(e.key.startsWith('Arrow') && !e.shiftKey){
+    const step=activeCam.isOrthographicCamera
+      ? (activeCam.top-activeCam.bottom)/(12*activeCam.zoom)
+      : activeCam.position.distanceTo(orbit.target)/16;
+    const offset=new THREE.Vector3(
+      Number(e.key==='ArrowRight')-Number(e.key==='ArrowLeft'),
+      Number(e.key==='ArrowUp')-Number(e.key==='ArrowDown'),0
+    ).applyQuaternion(activeCam.quaternion).multiplyScalar(step);
+    activeCam.position.add(offset);
+    if(activeCam===perspCam) orbit.target.add(offset);
+    activeCam.updateMatrixWorld();
+    e.preventDefault();
+    return;
+  }
+  // Shift+arrows rotate the selected bone while the viewport has focus.
   if(gizmoTargetType()==='bone' && e.key.indexOf('Arrow')===0){
-    const b=boneByName(activeChar(),selBoneName); if(b){ const s=(e.shiftKey?2:7)*Math.PI/180;
+    const b=boneByName(activeChar(),selBoneName); if(b){ const s=2*Math.PI/180;
       if(e.key==='ArrowLeft') b.rotateY(s); else if(e.key==='ArrowRight') b.rotateY(-s);
       else if(e.key==='ArrowUp') b.rotateX(-s); else if(e.key==='ArrowDown') b.rotateX(s);
       b.updateMatrixWorld(true); syncBoneInspectorLive(); persistSoon(); e.preventDefault(); }
     return;
   }
+  if(e.repeat) return;
   const k=e.key.toLowerCase();
   if(k==='g'||k==='1') setGizmo('translate');
   else if(k==='r'||k==='2') setGizmo('rotate');
