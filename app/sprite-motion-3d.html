@@ -1251,18 +1251,18 @@ function exportAll(){
 }
 
 // ============================================================ project save / load / autosave
-function serializeProject(){
+function serializeProject(encode=bufToB64){
   return {
     format:'sprite-motion.project3d', version:4, activeCharId, viewMode,
     presets:PRESETS.map(p=>JSON.parse(JSON.stringify(p))),
     poses:POSES.map(p=>JSON.parse(JSON.stringify(p))),
     library:LIB.map(l=>({ id:l.id, name:l.name, isBox:!!l.isBox, gripLocal:l.gripLocal, tipLocal:l.tipLocal,
-      glb: glbCache['lib_'+l.id]? bufToB64(glbCache['lib_'+l.id]) : null })),
+      glb: glbCache['lib_'+l.id]? encode(glbCache['lib_'+l.id]) : null })),
     characters:CHARS.map(c=>({
       id:c.id, name:c.name, isDemo:c.isDemo, selectedBone:c.selectedBone,
       roleMap:c.roleMap||{}, roleConfirmed:!!c.roleConfirmed, roleExtra:c.roleExtra||{},
       pose: serializeCharPose(c),
-      glb: glbCache[c.id]? bufToB64(glbCache[c.id]) : null,
+      glb: glbCache[c.id]? encode(glbCache[c.id]) : null,
       weapons:c.weapons.map(w=>({ id:w.id, libId:w.libId, asset:w.asset, bone:w.bone,
         position:[r4(w.object.position.x),r4(w.object.position.y),r4(w.object.position.z)],
         quaternion:[r4(w.object.quaternion.x),r4(w.object.quaternion.y),r4(w.object.quaternion.z),r4(w.object.quaternion.w)],
@@ -1291,13 +1291,66 @@ function applyPoseToRec(rec, pose){
   });
   rec.root.updateMatrixWorld(true);
 }
-function b64ToBuf(s){ const bin=atob(s); const b=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b.buffer; }
+function b64ToBuf(s){ if(s instanceof ArrayBuffer) return s.slice(0); const bin=atob(s); const b=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i); return b.buffer; }
 
 let persistT=0;
 function persistSoon(){ clearTimeout(persistT); persistT=setTimeout(autosave, 600); }
-function autosave(){
-  try{ localStorage.setItem('sprite-motion-3d', JSON.stringify(serializeProject())); }
-  catch(e){ /* quota (large GLBs) — skip silently */ }
+// Exported project JSON stays portable. Browser drafts use immutable binary
+// blobs, reused between pose edits, and a single atomic IndexedDB record.
+const draftBlobs=new WeakMap();
+function draftBlob(buffer){
+  if(!draftBlobs.has(buffer)) draftBlobs.set(buffer,new Blob([buffer]));
+  return draftBlobs.get(buffer);
+}
+let database;
+function openDrafts(){
+  if(!database){
+    database=new Promise((resolve,reject)=>{
+      const req=indexedDB.open('sprite-motion-3d',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('drafts');
+      req.onerror=()=>reject(req.error);
+      req.onblocked=()=>reject(new Error('Autosave database is blocked'));
+      req.onsuccess=()=>{
+        const db=req.result;
+        db.onversionchange=()=>{ db.close(); database=null; };
+        resolve(db);
+      };
+    }).catch(err=>{ database=null; throw err; });
+  }
+  return database;
+}
+async function draftRecord(snapshot){
+  const db=await openDrafts();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('drafts',snapshot?'readwrite':'readonly');
+    const store=tx.objectStore('drafts');
+    const request=snapshot?store.put(snapshot,'current'):store.get('current');
+    tx.oncomplete=()=>resolve(request.result);
+    tx.onabort=()=>reject(tx.error||new Error('Autosave transaction aborted'));
+  });
+}
+let saveWarning=false;
+function warnSave(){
+  if(!saveWarning) toast('Autosave unavailable. Use Save to download a project copy.');
+  saveWarning=true;
+  $('#btnSave').textContent='Save (autosave unavailable)';
+}
+async function autosave(){
+  try {
+    await draftRecord(serializeProject(draftBlob));
+    if(saveWarning) $('#btnSave').textContent='Save';
+    saveWarning=false;
+  } catch { warnSave(); }
+}
+async function restoreDraft(){
+  let draft;
+  try { draft=await draftRecord(); }
+  catch { warnSave(); }
+  if(!draft) return JSON.parse(localStorage.getItem('sprite-motion-3d')||'null');
+  await Promise.all([...draft.library,...draft.characters].map(async item=>{
+    if(item.glb instanceof Blob) item.glb=await item.glb.arrayBuffer();
+  }));
+  return draft;
 }
 
 function clearAll(){
@@ -1306,32 +1359,53 @@ function clearAll(){
   CID=0;LID=0;WID=0; for(const k in glbCache) delete glbCache[k];
 }
 
-function deserializeProject(data, done){
+async function deserializeProject(data, done){
+  // Decode before replacing the live scene. A failed load must not autosave a partial project.
+  const models=new Map();
+  await Promise.all([...(data.library||[]),...(data.characters||[])].map(async item=>{
+    if(!item.glb || item.isBox || item.isDemo) return;
+    const buffer=b64ToBuf(item.glb);
+    const gltf=await loader.parseAsync(buffer.slice(0),'');
+    models.set(item,{buffer,scene:gltf.scene});
+  }));
+  clearTimeout(persistT);
   clearAll();
   PRESETS=(data.presets&&data.presets.length)?data.presets.map(p=>JSON.parse(JSON.stringify(p))):BUILTIN_PRESETS.map(p=>JSON.parse(JSON.stringify(p)));
   POSES=(data.poses||[]).map(p=>JSON.parse(JSON.stringify(p)));
   // library
   const libMap=Object.create(null);
-  let pending=0, finished=false;
-  function tryFinish(){ if(finished&&pending===0){ placeAllWeapons(); } }
-  (data.library||[]).forEach(l=>{
-    if(l.isBox || !l.glb){ const a=addLibAsset(l.name, makeBoxWeapon, true); a.gripLocal=l.gripLocal||a.gripLocal; a.tipLocal=l.tipLocal||a.tipLocal; libMap[l.id]=a; }
-    else { pending++; loader.parse(b64ToBuf(l.glb),'',(g)=>{ const a=addLibAssetFromObject(l.name,g.scene,b64ToBuf(l.glb)); a.gripLocal=l.gripLocal||a.gripLocal; a.tipLocal=l.tipLocal||a.tipLocal; libMap[l.id]=a; pending--; tryFinish(); }); }
-  });
-  // characters
-  const charDefs=data.characters||[];
-  let cpend=0;
+  for(const item of data.library||[]){
+    const model=models.get(item);
+    const asset=model ? addLibAssetFromObject(item.name,model.scene,model.buffer)
+      : addLibAsset(item.name,makeBoxWeapon,true);
+    asset.gripLocal=item.gripLocal||asset.gripLocal;
+    asset.tipLocal=item.tipLocal||asset.tipLocal;
+    libMap[item.id]=asset;
+  }
   const charRecs=Object.create(null);
-  function afterChars(){ if(cpend===0){ finished=true; tryFinish(); finalizeLoad(); } }
-  charDefs.forEach(cd=>{
-    if(cd.isDemo || !cd.glb){
-      const rec=buildDemoRig(); rec.name=cd.name||rec.name; rec._loadId=cd.id; rec.selectedBone=cd.selectedBone||null; applyPoseToRec(rec, cd.pose); if(cd.roleMap){ rec.roleMap=cd.roleMap; rec.roleConfirmed=!!cd.roleConfirmed; rec.roleExtra=cd.roleExtra||{}; } charRecs[cd.id]=rec; rec._wdefs=cd.weapons||[];
-    } else {
-      cpend++; loader.parse(b64ToBuf(cd.glb),'',(g)=>{ const bones=[]; g.scene.traverse(o=>{if(o.isBone)bones.push(o);});
-        const rec=finalizeCharacter(cd.name, g.scene, bones, false); glbCache[rec.id]=b64ToBuf(cd.glb);
-        rec._loadId=cd.id; rec.selectedBone=cd.selectedBone||null; applyPoseToRec(rec, cd.pose); if(cd.roleMap){ rec.roleMap=cd.roleMap; rec.roleConfirmed=!!cd.roleConfirmed; rec.roleExtra=cd.roleExtra||{}; } charRecs[cd.id]=rec; rec._wdefs=cd.weapons||[]; cpend--; afterChars(); });
+  for(const cd of data.characters||[]){
+    const model=models.get(cd);
+    let rec;
+    if(!model){
+      rec=buildDemoRig();
+      rec.name=cd.name||rec.name;
+    }else{
+      const bones=[];
+      model.scene.traverse(o=>{ if(o.isBone) bones.push(o); });
+      rec=finalizeCharacter(cd.name,model.scene,bones,false);
+      glbCache[rec.id]=model.buffer;
     }
-  });
+    rec._loadId=cd.id;
+    rec.selectedBone=cd.selectedBone||null;
+    applyPoseToRec(rec,cd.pose);
+    if(cd.roleMap){
+      rec.roleMap=cd.roleMap;
+      rec.roleConfirmed=!!cd.roleConfirmed;
+      rec.roleExtra=cd.roleExtra||{};
+    }
+    charRecs[cd.id]=rec;
+    rec._wdefs=cd.weapons||[];
+  }
   function placeAllWeapons(){
     Object.values(charRecs).forEach(rec=>{
       (rec._wdefs||[]).forEach(wd=>{
@@ -1347,7 +1421,8 @@ function deserializeProject(data, done){
     if(data.viewMode) setView(data.viewMode);
     done&&done();
   }
-  afterChars();
+  placeAllWeapons();
+  finalizeLoad();
 }
 
 // ============================================================ render loop
@@ -1672,7 +1747,13 @@ function addBoxIfNone(){ if(!LIB.some(l=>l.isBox)) addLibAsset('demo_box', makeB
 
 $('#fileChar').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; f.arrayBuffer().then(buf=>loadGLBFromBuffer(buf, f.name.replace(/\.(glb|gltf)$/i,''), false, rec=>{ setActiveChar(rec.id); persistSoon(); toast('Character loaded'); })); e.target.value=''; });
 $('#fileWeapon').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; f.arrayBuffer().then(buf=>loadGLBFromBuffer(buf, f.name.replace(/\.(glb|gltf)$/i,''), true, asset=>{ refreshAll(); const c=activeChar(); if(c){ const w=placeWeapon(asset,c.id,selBoneName||resolveRole(c,'hand')); if(w) selectWeapon(w.id); } persistSoon(); toast('Weapon loaded'); })); e.target.value=''; });
-$('#fileProj').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(t=>{ try{ deserializeProject(JSON.parse(t), ()=>toast('Project loaded')); }catch(err){ console.error(err); toast('Invalid project file'); } }); e.target.value=''; });
+$('#fileProj').addEventListener('change',async e=>{
+  const file=e.target.files[0];
+  if(!file) return;
+  e.target.value='';
+  try { await deserializeProject(JSON.parse(await file.text()),()=>toast('Project loaded')); }
+  catch { toast('Invalid project file'); }
+});
 
 $('#boneSearch').addEventListener('input',e=>{ boneFilter=e.target.value; renderBoneList(); });
 
@@ -1800,16 +1881,22 @@ let lastCtx=0;
 addEventListener('contextmenu',e=>{ e.preventDefault(); const now=Date.now(); if(now-lastCtx<400){ openPalette(); } lastCtx=now; });
 
 // ============================================================ boot
-function boot(){
+async function boot(){
   resize();
   let restored=false;
-  try{ const raw=localStorage.getItem('sprite-motion-3d'); if(raw){ const data=JSON.parse(raw); if(data&&(data.characters||[]).length){ deserializeProject(data); restored=true; } } }catch(e){ console.warn('restore failed',e); }
+  try {
+    const data=await restoreDraft();
+    if(data?.characters?.length || data?.library?.length){
+      await deserializeProject(data);
+      restored=true;
+    }
+  } catch(e){ console.warn('restore failed',e); warnSave(); }
   if(!restored){ const rec=buildDemoRig(); addBoxIfNone(); setActiveChar(rec.id); }
   applySilhouette(); refreshAll(); updateModeBadge();
   tick();
 }
-boot();
-window.__sm = { CHARS, LIB, PRESETS, get POSES(){return POSES;}, attachPoint, tipPoint, rootTransformOf, poseForChar, proposeRoleMap, capturePose, applyCanonicalPose, confirmRoles, enterRoleAssign, assignBoneToRole, exportRoleMap, activeChar, selWeapon, selectBone, resetPose, setView, setGizmo, loadReferenceImage, placementForChar, serializeProject, setCameraDir, get sel(){return {selBoneName,selWeaponId,cameraDir,viewMode,gizmoMode,roleAssignMode};} };
+await boot();
+window.__sm = { get CHARS(){return CHARS;}, get LIB(){return LIB;}, get PRESETS(){return PRESETS;}, get POSES(){return POSES;}, attachPoint, tipPoint, rootTransformOf, poseForChar, proposeRoleMap, capturePose, applyCanonicalPose, confirmRoles, enterRoleAssign, assignBoneToRole, exportRoleMap, activeChar, selWeapon, selectBone, resetPose, setView, setGizmo, loadReferenceImage, placementForChar, serializeProject, setCameraDir, get sel(){return {selBoneName,selWeaponId,cameraDir,viewMode,gizmoMode,roleAssignMode};} };
 </script>
 </body>
 </html>

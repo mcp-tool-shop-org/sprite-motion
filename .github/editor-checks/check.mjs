@@ -180,6 +180,65 @@ try {
       await view.press('ArrowUp');
       await checkControls(page, name + ' demo inspector');
     }
+    if (name.endsWith('-3d')) {
+      page.on('console', message => {
+        if (['warning', 'error'].includes(message.type())) console.log(message.text().slice(0, 300));
+      });
+      await page.waitForFunction(() => window.__sm?.activeChar());
+      // A valid, padded glTF file whose base64 form exceeds localStorage limits.
+      const triangle = Buffer.from(new Float32Array([0,0,0, 1,0,0, 0,1,0]).buffer);
+      const buffer = Buffer.from(JSON.stringify({
+        asset: { version: '2.0' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0 }],
+        meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+        accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: 'VEC3', min: [0,0,0], max: [1,1,0] }],
+        bufferViews: [{ buffer: 0, byteLength: triangle.length }],
+        buffers: [{ byteLength: triangle.length, uri: 'data:application/octet-stream;base64,' + triangle.toString('base64') }],
+      }).padEnd(4 * 1024 * 1024, ' '));
+      await page.evaluate(() => {
+        window.largeEncodes = 0;
+        const encode = window.btoa;
+        window.btoa = text => {
+          if (text.length > 1024 * 1024) window.largeEncodes++;
+          return encode(text);
+        };
+      });
+      await page.locator('#fileWeapon').setInputFiles({ name: 'triangle.gltf', mimeType: 'model/gltf+json', buffer });
+      const storedSize = await page.evaluate(async () => {
+        const db = await new Promise((resolve, reject) => {
+          const open = indexedDB.open('sprite-motion-3d');
+          open.onsuccess = () => resolve(open.result);
+          open.onerror = () => reject(open.error);
+        });
+        try {
+          const deadline = performance.now() + 15000;
+          do {
+            const draft = await new Promise((resolve, reject) => {
+              const get = db.transaction('drafts').objectStore('drafts').get('current');
+              get.onsuccess = () => resolve(get.result);
+              get.onerror = () => reject(get.error);
+            });
+            const model = draft?.library.find(asset => asset.name === 'triangle');
+            if (model?.glb instanceof Blob) return model.glb.size;
+            await new Promise(done => setTimeout(done, 150));
+          } while (performance.now() < deadline);
+          throw new Error('No committed triangle blob. ' + document.querySelector('#toast').textContent);
+        } finally { db.close(); }
+      });
+      assert.equal(storedSize, buffer.length);
+      console.log('Committed binary bytes', storedSize);
+      assert.equal(await page.evaluate(() => window.largeEncodes), 0);
+      await page.reload();
+      await page.waitForFunction(() => window.__sm);
+      console.log('Restored assets', await page.evaluate(() => window.__sm.LIB.map(asset => asset.name)));
+      assert.deepEqual(errors, []);
+      await page.waitForFunction(() => window.__sm.LIB.some(asset => asset.name === 'triangle'));
+      const download = page.waitForEvent('download');
+      await page.locator('#btnSave').click();
+      const exported = JSON.parse(readFileSync(await (await download).path(), 'utf8'));
+      const model = exported.library.find(asset => asset.name === 'triangle');
+      assert.ok(Buffer.from(model.glb, 'base64').equals(buffer));
+      console.log('Binary draft restored and portable project export matched the original bytes');
+    }
     if (name.endsWith('-3d')) await check3dAssets(page);
     else await check2dAssets(page);
     console.log(name + ' preserved asset punctuation and selection');
