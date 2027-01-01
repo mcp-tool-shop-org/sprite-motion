@@ -51,6 +51,9 @@ try {
     await checkControls(page, name);
     if (!name.endsWith('-3d')) {
       await page.locator('#btnSample').click();
+      // Both asynchronous image callbacks redraw the inspector.
+      await page.locator('.charcard.active .thumb img').waitFor();
+      await page.locator('[data-lib]').first().waitFor();
       await page.locator('[data-bone]').first().dispatchEvent('pointerdown', { clientX: 600, clientY: 400 });
       await page.mouse.up();
       for (const endpoint of ['head', 'tail']) {
@@ -62,6 +65,10 @@ try {
       await checkControls(page, name + ' bone inspector');
     }
     if (name.endsWith('-3d')) {
+      page.on('console', message => {
+        if (['warning', 'error'].includes(message.type())) console.log(message.text().slice(0, 300));
+      });
+      await page.waitForFunction(() => window.__sm?.activeChar());
       // A valid, padded glTF file whose base64 form exceeds localStorage limits.
       const triangle = Buffer.from(new Float32Array([0,0,0, 1,0,0, 0,1,0]).buffer);
       const buffer = Buffer.from(JSON.stringify({
@@ -98,7 +105,10 @@ try {
       }, buffer.length, { polling: 150 });
       assert.equal(await page.evaluate(() => window.largeEncodes), 0);
       await page.reload();
-      await page.waitForFunction(() => window.__sm?.LIB.some(asset => asset.name === 'triangle'));
+      await page.waitForFunction(() => window.__sm);
+      console.log('Restored assets', await page.evaluate(() => window.__sm.LIB.map(asset => asset.name)));
+      assert.deepEqual(errors, []);
+      await page.waitForFunction(() => window.__sm.LIB.some(asset => asset.name === 'triangle'));
       const download = page.waitForEvent('download');
       await page.locator('#btnSave').click();
       const exported = JSON.parse(readFileSync(await (await download).path(), 'utf8'));

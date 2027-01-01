@@ -1341,7 +1341,7 @@ function deserializeProject(data, done){
   // library
   const libMap={};
   let pending=0, finished=false;
-  function tryFinish(){ if(finished&&pending===0){ placeAllWeapons(); } }
+  function tryFinish(){ if(finished&&pending===0){ placeAllWeapons(); finalizeLoad(); } }
   (data.library||[]).forEach(l=>{
     if(l.isBox || !l.glb){ const a=addLibAsset(l.name, makeBoxWeapon, true); a.gripLocal=l.gripLocal||a.gripLocal; a.tipLocal=l.tipLocal||a.tipLocal; libMap[l.id]=a; }
     else { pending++; loader.parse(b64ToBuf(l.glb),'',(g)=>{ const a=addLibAssetFromObject(l.name,g.scene,b64ToBuf(l.glb)); a.gripLocal=l.gripLocal||a.gripLocal; a.tipLocal=l.tipLocal||a.tipLocal; libMap[l.id]=a; pending--; tryFinish(); }); }
@@ -1350,7 +1350,7 @@ function deserializeProject(data, done){
   const charDefs=data.characters||[];
   let cpend=0;
   const charRecs={};
-  function afterChars(){ if(cpend===0){ finished=true; tryFinish(); finalizeLoad(); } }
+  function afterChars(){ if(cpend===0){ finished=true; tryFinish(); } }
   charDefs.forEach(cd=>{
     if(cd.isDemo || !cd.glb){
       const rec=buildDemoRig(); rec.name=cd.name||rec.name; rec._loadId=cd.id; rec.selectedBone=cd.selectedBone||null; applyPoseToRec(rec, cd.pose); if(cd.roleMap){ rec.roleMap=cd.roleMap; rec.roleConfirmed=!!cd.roleConfirmed; rec.roleExtra=cd.roleExtra||{}; } charRecs[cd.id]=rec; rec._wdefs=cd.weapons||[];
@@ -1807,7 +1807,10 @@ async function boot(){
   let restored=false;
   try {
     const data=await restoreDraft();
-    if(data?.characters?.length){ deserializeProject(data); restored=true; }
+    if(data?.characters?.length || data?.library?.length){
+      deserializeProject(data);
+      restored=true;
+    }
   } catch(e){ console.warn('restore failed',e); warnSave(); }
   if(!restored){ const rec=buildDemoRig(); addBoxIfNone(); setActiveChar(rec.id); }
   applySilhouette(); refreshAll(); updateModeBadge();
