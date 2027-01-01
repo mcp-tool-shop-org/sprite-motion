@@ -6,10 +6,10 @@
 <title>sprite-motion</title>
 <style>
   :root{
-    --bg:#16161a; --panel:#1f1f25; --panel2:#1a1a1f; --border:#2e2e36;
-    --grid:#2b2b33; --axis:#4a4a58; --gridlabel:#7a7a88;
+    --bg:#16161a; --panel:#1f1f25; --panel2:#1a1a1f; --border:#81818f;
+    --grid:#2b2b33; --axis:#4a4a58; --gridlabel:#a6a6b4;
     --deform:#7fd4e6; --nondeform:#b98bf0; --joint:#cfd6dd; --amber:#f0a830;
-    --text:#cfd6dd; --dim:#7a7a88; --dim2:#5b5b66;
+    --text:#cfd6dd; --dim:#b5b5c2; --dim2:#a6a6b4;
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
@@ -168,7 +168,7 @@
   .fld[data-axis]::before{content:attr(data-axis)}
   .axlabel{font-family:var(--mono);font-size:9px;color:var(--dim2);width:9px;text-align:center;align-self:center}
   select.fld{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'><path d='M2 4l3 3 3-3' stroke='%237a7a88' fill='none' stroke-width='1.3'/></svg>");background-repeat:no-repeat;background-position:right 7px center;padding-right:22px}
-  input[type=range]{-webkit-appearance:none;appearance:none;height:4px;background:#2a2a33;border-radius:3px;flex:1;outline:none}
+  input[type=range]{-webkit-appearance:none;appearance:none;height:4px;background:var(--border);border-radius:3px;flex:1;outline:none}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--amber);cursor:pointer;border:2px solid #1a1206}
   input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--amber);cursor:pointer;border:2px solid #1a1206}
   .num{flex:0 0 56px}
@@ -222,6 +222,11 @@
   ::-webkit-scrollbar{width:10px;height:10px}
   ::-webkit-scrollbar-thumb{background:#33333d;border-radius:6px;border:2px solid var(--panel)}
   ::-webkit-scrollbar-track{background:transparent}
+  :is(button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+  input::placeholder, textarea::placeholder { color: var(--dim2); opacity: 1; }
 </style>
 </head>
 <body>
@@ -243,7 +248,7 @@
       <button class="tog on" data-tg="snap" title="Snap drags to grid + bone joints (S · hold Alt to disable)"><span class="dot"></span>Snap</button>
       <button class="tog" data-tg="preview25" title="2.5D verification view (~35° camera) — shows weapon depth"><span class="dot"></span>2.5D</button>
     </div>
-    <input class="snapstep" id="snapStep" placeholder="auto" title="Grid snap increment in bone units (blank = auto gridStep)">
+    <input class="snapstep" id="snapStep" aria-label="Grid snap increment in bone units" placeholder="auto" title="Grid snap increment in bone units (blank = auto gridStep)">
     <div class="tdiv"></div>
     <button class="btn" id="btnSaveProj" title="Download the whole project (characters + library)">Save project</button>
     <button class="btn ghost" id="btnLoadProj">Load project</button>
@@ -307,18 +312,18 @@
 <div class="modal" id="pasteModal">
   <div class="card">
     <div class="hd"><span>Paste skeleton JSON</span><button class="btn ghost" id="pasteClose">✕</button></div>
-    <textarea id="pasteArea" placeholder='{ "name": "...", "facing": "-Y", "bbox": {...}, "bones": [...] }' spellcheck="false"></textarea>
+    <textarea id="pasteArea" aria-label="Skeleton JSON" placeholder='{ "name": "...", "facing": "-Y", "bbox": {...}, "bones": [...] }' spellcheck="false"></textarea>
     <div class="ft"><span class="err" id="pasteErr"></span><button class="btn" id="pasteCancel">Cancel</button><button class="btn amber" id="pasteLoad">Load</button></div>
   </div>
 </div>
 
 <div class="toast" id="toast"></div>
 
-<input type="file" id="fileSkel" accept=".json,application/json" multiple style="display:none">
-<input type="file" id="fileSprite" accept="image/png,image/jpeg,image/*" style="display:none">
-<input type="file" id="fileSpritesMulti" accept="image/png,image/jpeg,image/*" multiple style="display:none">
-<input type="file" id="fileProps" accept="image/png,image/*" multiple style="display:none">
-<input type="file" id="fileProject" accept=".json,application/json" style="display:none">
+<input type="file" id="fileSkel" aria-label="Load skeleton files" accept=".json,application/json" multiple style="display:none">
+<input type="file" id="fileSprite" aria-label="Load character sprite" accept="image/png,image/jpeg,image/*" style="display:none">
+<input type="file" id="fileSpritesMulti" aria-label="Load character sprites" accept="image/png,image/jpeg,image/*" multiple style="display:none">
+<input type="file" id="fileProps" aria-label="Load prop images" accept="image/png,image/*" multiple style="display:none">
+<input type="file" id="fileProject" aria-label="Load project" accept=".json,application/json" style="display:none">
 
 <div class="restore" id="restoreBanner" style="display:none"></div>
 
@@ -809,7 +814,7 @@
       h+=numRow("cx (x)","sp-cx",S.sprite.cx,0.001);
       h+=numRow("cz (z)","sp-cz",S.sprite.cz,0.001);
       h+=numRow("height","sp-h",S.sprite.height,0.001);
-      h+='<div class="row"><label>opacity</label><input type="range" id="sp-op" min="0" max="1" step="0.01" value="'+S.sprite.opacity+'"><input class="fld num" id="sp-opn" value="'+S.sprite.opacity.toFixed(2)+'"></div>';
+      h+='<div class="row"><label>opacity</label><input type="range" id="sp-op" aria-label="Sprite opacity" min="0" max="1" step="0.01" value="'+S.sprite.opacity+'"><input class="fld num" id="sp-opn" aria-label="Sprite opacity value" value="'+S.sprite.opacity.toFixed(2)+'"></div>';
       h+='<div class="row"><label></label><div class="grow" id="sp-vis-wrap">'+checkbox("sp-vis","visible",S.sprite.visible)+'</div></div>';
       h+='<div class="row"><button class="btn ghost" id="sp-clear" style="margin-left:72px">Remove sprite</button></div>';
     }else{
@@ -860,7 +865,7 @@
     h+='<div class="insp-body">';
 
     h+='<div class="sec"><div class="sec-h">Attachment</div>';
-    h+='<div class="row"><label>bone</label><select class="fld" id="wp-bone">'+
+    h+='<div class="row"><label>bone</label><select class="fld" id="wp-bone" aria-label="Weapon attachment bone">'+
        bones.map(function(bb){ return '<option value="'+esc(bb.name)+'"'+(bb.name===w.bone?' selected':'')+'>'+esc(bb.name)+(bb.deform?'':' · socket')+'</option>'; }).join("")+
        '</select></div>';
     h+='<div class="attach"><div class="lbl"><span class="d"></span>resolved attach point&nbsp;·&nbsp;head + offset + depthY</div><div class="val" id="wp-attach">'+
@@ -868,20 +873,20 @@
     h+='</div>';
 
     h+='<div class="sec"><div class="sec-h">Offset <span style="color:var(--dim2)">bone-space x · z</span></div>';
-    h+='<div class="row"><span class="axlabel">x</span><input class="fld" id="wp-ox" value="'+f4s(w.offset[0])+'"><span class="axlabel">z</span><input class="fld" id="wp-oz" value="'+f4s(w.offset[1])+'"></div>';
+    h+='<div class="row"><span class="axlabel">x</span><input class="fld" id="wp-ox" aria-label="Weapon offset X" value="'+f4s(w.offset[0])+'"><span class="axlabel">z</span><input class="fld" id="wp-oz" aria-label="Weapon offset Z" value="'+f4s(w.offset[1])+'"></div>';
     h+='<div class="empty">Drag the weapon on the canvas to set offset.</div>';
     h+='</div>';
 
     h+='<div class="sec"><div class="sec-h">Transform</div>';
-    h+='<div class="row"><label>rotation</label><input type="range" id="wp-rot" min="-180" max="180" step="0.5" value="'+w.rotationDeg+'"><input class="fld num" id="wp-rotn" value="'+w.rotationDeg.toFixed(1)+'"></div>';
-    h+='<div class="row"><label>scale</label><input type="range" id="wp-scl" min="0.1" max="3" step="0.01" value="'+w.scale+'"><input class="fld num" id="wp-scln" value="'+w.scale.toFixed(2)+'"></div>';
-    h+='<div class="row"><label title="toward (\u2212Y, front) / away (+Y) from the camera">depth (y)</label><input type="range" id="wp-depth" min="-0.15" max="0.15" step="0.005" value="'+(w.depthY||0)+'"><input class="fld num" id="wp-depthn" value="'+(w.depthY||0).toFixed(3)+'"></div>';
+    h+='<div class="row"><label>rotation</label><input type="range" id="wp-rot" aria-label="Weapon rotation in degrees" min="-180" max="180" step="0.5" value="'+w.rotationDeg+'"><input class="fld num" id="wp-rotn" aria-label="Weapon rotation in degrees value" value="'+w.rotationDeg.toFixed(1)+'"></div>';
+    h+='<div class="row"><label>scale</label><input type="range" id="wp-scl" aria-label="Weapon scale" min="0.1" max="3" step="0.01" value="'+w.scale+'"><input class="fld num" id="wp-scln" aria-label="Weapon scale value" value="'+w.scale.toFixed(2)+'"></div>';
+    h+='<div class="row"><label title="toward (\u2212Y, front) / away (+Y) from the camera">depth (y)</label><input type="range" id="wp-depth" aria-label="Weapon depth Y" min="-0.15" max="0.15" step="0.005" value="'+(w.depthY||0)+'"><input class="fld num" id="wp-depthn" aria-label="Weapon depth Y value" value="'+(w.depthY||0).toFixed(3)+'"></div>';
     h+='</div>';
 
     h+='<div class="sec"><div class="sec-h">Anchors <span style="color:var(--dim2)">grip · tip</span></div>';
     h+='<div class="seg" id="wp-anchseg"><button class="segbtn grip'+(ANCHOR_MODE==="grip"?" on":"")+'" data-am="grip">\u25cf Grip</button><button class="segbtn tip'+(ANCHOR_MODE==="tip"?" on":"")+'" data-am="tip">\u25b2 Tip</button></div>';
     var tipv=w.tip||[0.5,0.04];
-    h+='<div class="grip"><div class="thumb" id="wp-thumb"><img src="'+esc(w.src)+'" id="wp-thumbimg" draggable="false">'
+    h+='<div class="grip"><div class="thumb" id="wp-thumb"><img src="'+esc(w.src)+'" id="wp-thumbimg" alt="Weapon grip and tip preview" draggable="false">'
       +'<div class="mk grip" id="wp-mk" style="left:'+(w.grip[0]*100)+'%;top:'+(w.grip[1]*100)+'%"></div>'
       +'<div class="mk tip" id="wp-tip-mk" style="left:'+(tipv[0]*100)+'%;top:'+(tipv[1]*100)+'%"></div></div>'
       +'<div class="hint">click the image to set the <b id="wp-ahint">'+ANCHOR_MODE+'</b> · shared per prop</div></div>';
@@ -909,12 +914,12 @@
 
   // ---------- inspector field builders ----------
   function numRow(label,id,val,step){
-    return '<div class="row"><label>'+label+'</label><input class="fld" id="'+id+'" value="'+(typeof val==="number"?val.toFixed(4):val)+'"></div>';
+    return '<div class="row"><label for="'+id+'">'+label+'</label><input class="fld" id="'+id+'" value="'+(typeof val==="number"?val.toFixed(4):val)+'"></div>';
   }
   function vec3Row(pfx,vec,ids){
-    return '<div class="row"><span class="axlabel">x</span><input class="fld" id="'+ids[0]+'" value="'+f4s(vec[0])+'"></div>'+
-           '<div class="row"><span class="axlabel">y</span><input class="fld" id="'+ids[1]+'" value="'+f4s(vec[1])+'"></div>'+
-           '<div class="row"><span class="axlabel">z</span><input class="fld" id="'+ids[2]+'" value="'+f4s(vec[2])+'"></div>';
+    return '<div class="row"><span class="axlabel">x</span><input class="fld" id="'+ids[0]+'" aria-label="Bone '+(pfx==="hd"?"head":"tail")+' X" value="'+f4s(vec[0])+'"></div>'+
+           '<div class="row"><span class="axlabel">y</span><input class="fld" id="'+ids[1]+'" aria-label="Bone '+(pfx==="hd"?"head":"tail")+' Y" value="'+f4s(vec[1])+'"></div>'+
+           '<div class="row"><span class="axlabel">z</span><input class="fld" id="'+ids[2]+'" aria-label="Bone '+(pfx==="hd"?"head":"tail")+' Z" value="'+f4s(vec[2])+'"></div>';
   }
   function checkbox(id,label,on){
     return '<button class="checkbox'+(on?' on':'')+'" id="'+id+'"><span class="bx"><svg viewBox="0 0 10 10"><path d="M1 5l3 3 5-6" stroke="#1a1206" stroke-width="1.6" fill="none"/></svg></span>'+label+'</button>';
@@ -1351,7 +1356,7 @@
   }
   function startRename(id, nmEl){
     var c=charById(id); if(!c) return;
-    nmEl.innerHTML='<input value="'+esc(c.name)+'">';
+    nmEl.innerHTML='<input aria-label="Character name" value="'+esc(c.name)+'">';
     var inp=nmEl.querySelector("input"); inp.focus(); inp.select();
     var done=false;
     function commit(){ if(done)return; done=true; var v=inp.value.trim(); if(v) c.name=v; renderAll(); }
@@ -1392,7 +1397,7 @@
     }
     el.innerHTML=P.characters.map(function(c){
       var active=c.id===P.activeChar;
-      var thumb=(c.sprite&&c.sprite.src)?('<img src="'+esc(c.sprite.src)+'">'):SKEL_GLYPH;
+      var thumb=(c.sprite&&c.sprite.src)?('<img alt="" src="'+esc(c.sprite.src)+'">'):SKEL_GLYPH;
       var bones=c.skeleton?c.skeleton.bones.length:0;
       return '<div class="charcard'+(active?' active':'')+'" data-cid="'+c.id+'">'
         +'<div class="thumb">'+thumb+'</div>'
@@ -1425,7 +1430,7 @@
     if(!P.library.length){ el.innerHTML='<div class="libempty">No props. Click <b>+ Add prop(s)…</b> — build a reusable library, then drag a prop onto a character.</div>'; return; }
     el.innerHTML=P.library.map(function(p){
       return '<div class="libtile'+(P.libSel===p.id?" sel":"")+'" draggable="true" data-lib="'+p.id+'" title="drag onto a character · double-click to place">'
-        +'<div class="img"><img src="'+esc(p.src)+'"><button class="x" data-dellib="'+p.id+'" title="Remove prop">✕</button></div>'
+        +'<div class="img"><img alt="" src="'+esc(p.src)+'"><button class="x" data-dellib="'+p.id+'" title="Remove prop">✕</button></div>'
         +'<div class="nm">'+esc(p.name)+'</div></div>';
     }).join("");
     el.querySelectorAll("[data-lib]").forEach(function(t){
@@ -1602,7 +1607,7 @@
 `;
     var st=document.createElement("style"); st.textContent=css; document.head.appendChild(st);
     var ov=document.createElement("div"); ov.className="cmdp";
-    ov.innerHTML='<div class="cmdp-box"><input class="cmdp-in" placeholder="Type a command…   double-right-click or Ctrl/Cmd+K" spellcheck="false"><div class="cmdp-list"></div><div class="cmdp-ft"><span>↑↓ navigate · ↵ run · esc close</span><b>sprite-motion</b></div></div>';
+    ov.innerHTML='<div class="cmdp-box"><input class="cmdp-in" aria-label="Search commands" placeholder="Type a command…   double-right-click or Ctrl/Cmd+K" spellcheck="false"><div class="cmdp-list"></div><div class="cmdp-ft"><span>↑↓ navigate · ↵ run · esc close</span><b>sprite-motion</b></div></div>';
     document.body.appendChild(ov);
     var input=ov.querySelector(".cmdp-in"), list=ov.querySelector(".cmdp-list");
     var byId=function(id){ return document.getElementById(id); };
