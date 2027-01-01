@@ -7,8 +7,8 @@
 <style>
   :root{
     --bg:#0e0e11; --panel:#17171c; --panel2:#1f1f25; --panel3:#26262e;
-    --border:#2c2c34; --border2:#383842;
-    --text:#d6d8dd; --dim:#8a8a96; --dim2:#5a5a64;
+    --border:#81818f; --border2:#90909f;
+    --text:#d6d8dd; --dim:#b5b5c2; --dim2:#a6a6b4;
     --amber:#f0a830; --amber-dim:#7a5a1e; --cyan:#7fd4e6; --violet:#b98bf0; --good:#7fd49a;
     --mono:'SF Mono',ui-monospace,'JetBrains Mono','Roboto Mono',Menlo,Consolas,monospace;
     --sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
@@ -179,6 +179,11 @@
     color:var(--text);font-size:12.5px;padding:9px 16px;border-radius:8px;opacity:0;transition:.22s;pointer-events:none;z-index:80;font-family:var(--mono)}
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .hidden{display:none!important}
+  :is(button, input, textarea, select, [tabindex]):focus-visible {
+    outline: 2px solid var(--amber);
+    outline-offset: 2px;
+  }
+  input::placeholder, textarea::placeholder { color: var(--dim2); opacity: 1; }
   button.brow, button.pickChar, button.rname {
     background: transparent; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
   }
@@ -222,7 +227,7 @@
     <button class="btn" id="btnRef" title="Load concept reference image (PNG)">Reference</button>
     <span class="refctl hidden" id="refCtl" style="display:inline-flex;align-items:center;gap:6px;flex:none">
       <button class="tog on" id="togRef" title="Show/hide reference"><span class="dot"></span>Ref</button>
-      <input type="range" id="refOp" min="0" max="100" value="50" style="width:62px" title="Reference opacity">
+      <input type="range" id="refOp" aria-label="Reference opacity" min="0" max="100" value="50" style="width:62px" title="Reference opacity">
     </span>
     <div class="tbsep"></div>
     <span class="tblabel">Cam</span>
@@ -234,8 +239,8 @@
     </div>
     <div class="elev" title="2.5D camera elevation (30–45°)">
       <span class="tblabel">Elev</span>
-      <input type="range" id="elevRange" min="30" max="45" step="1" value="35">
-      <input class="numbox" id="elevNum" value="35°">
+      <input type="range" id="elevRange" aria-label="Camera elevation in degrees" min="30" max="45" step="1" value="35">
+      <input class="numbox" id="elevNum" aria-label="Camera elevation value in degrees" value="35°">
     </div>
     <button class="btn" id="btnSheet"><span class="ic">&#9783;</span>Contact sheet</button>
     <div class="spacer"></div>
@@ -255,7 +260,7 @@
       <div class="panel" id="panelBones">
         <div class="panel-h"><span class="tw">&#9660;</span><span class="ttl">Skeleton &middot; socket bone</span><span class="cnt" id="boneCnt">0</span></div>
         <div class="panel-b">
-          <input class="bonesearch" id="boneSearch" placeholder="filter bones…">
+          <input class="bonesearch" id="boneSearch" aria-label="Filter bones" placeholder="filter bones…">
           <div class="bonelist" id="boneList"></div>
           <div class="kv" style="margin-top:8px"><span class="k">selected</span><span class="v amber" id="selBoneName">—</span></div>
           <div class="kv"><span class="k">world (x,y,z)</span><span class="v" id="selBonePos">—</span></div>
@@ -299,7 +304,7 @@
               <button class="btn" id="btnSavePose" style="flex:1;justify-content:center">Save current pose</button>
               <button class="btn ghost" id="btnExportPoses" title="Export pose library JSON" style="justify-content:center">&#10515;</button>
             </div>
-            <div class="rowflex"><label>blend</label><input type="range" id="poseBlend" min="0" max="1" step="0.01" value="1"><input class="num" id="poseBlendN" value="1.00"></div>
+            <div class="rowflex"><label>blend</label><input type="range" id="poseBlend" aria-label="Pose blend" min="0" max="1" step="0.01" value="1"><input class="num" id="poseBlendN" aria-label="Pose blend value" value="1.00"></div>
             <div id="poseList"></div>
           </div>
         </div>
@@ -327,15 +332,15 @@
 </div>
 
 <div id="palette"><div class="pal-box">
-  <input id="palInput" placeholder="Type a command…" autocomplete="off" spellcheck="false">
+  <input id="palInput" aria-label="Search commands" placeholder="Type a command…" autocomplete="off" spellcheck="false">
   <div class="pal-list" id="palList"></div>
 </div></div>
 <div id="toast"></div>
 
-<input type="file" id="fileChar" accept=".glb,.gltf" class="hidden">
-<input type="file" id="fileWeapon" accept=".glb,.gltf" class="hidden">
-<input type="file" id="fileProj" accept=".json" class="hidden">
-<input type="file" id="fileRef" accept="image/*" class="hidden">
+<input type="file" id="fileChar" aria-label="Load character model" accept=".glb,.gltf" class="hidden">
+<input type="file" id="fileWeapon" aria-label="Load weapon model" accept=".glb,.gltf" class="hidden">
+<input type="file" id="fileProj" aria-label="Load project" accept=".json" class="hidden">
+<input type="file" id="fileRef" aria-label="Load reference image" accept="image/*" class="hidden">
 
 <script type="module">
 import * as THREE from 'three';
@@ -1515,12 +1520,12 @@ function renderInspector(){
     <div class="field" style="margin-top:10px"><label>position · bone-local</label>
       <div class="axislab"><span>x</span><span>y</span><span>z</span></div>
       <div class="triplet">
-        <input id="px" value="${r4(p.x)}"><input id="py" value="${r4(p.y)}"><input id="pz" value="${r4(p.z)}"></div></div>
+        <input id="px" aria-label="Weapon position on bone X" value="${r4(p.x)}"><input id="py" aria-label="Weapon position on bone Y" value="${r4(p.y)}"><input id="pz" aria-label="Weapon position on bone Z" value="${r4(p.z)}"></div></div>
     <div class="field"><label>rotation · euler°</label>
       <div class="axislab"><span>x</span><span>y</span><span>z</span></div>
       <div class="triplet">
-        <input id="rx" value="${r4(deg(eu.x))}"><input id="ry" value="${r4(deg(eu.y))}"><input id="rz" value="${r4(deg(eu.z))}"></div></div>
-    <div class="rowflex"><label>scale</label><input type="range" id="scR" min="0.1" max="3" step="0.01" value="${s}"><input class="num" id="scN" value="${r4(s)}"></div>
+        <input id="rx" aria-label="Weapon rotation in degrees X" value="${r4(deg(eu.x))}"><input id="ry" aria-label="Weapon rotation in degrees Y" value="${r4(deg(eu.y))}"><input id="rz" aria-label="Weapon rotation in degrees Z" value="${r4(deg(eu.z))}"></div></div>
+    <div class="rowflex"><label>scale</label><input type="range" id="scR" aria-label="Weapon scale" min="0.1" max="3" step="0.01" value="${s}"><input class="num" id="scN" aria-label="Weapon scale value" value="${r4(s)}"></div>
 
     <div class="field"><label>anchors · weapon-local</label>
       <div class="anchor-row">
@@ -1593,10 +1598,10 @@ function renderBoneInspector(el,c){
     <div class="kv"><span class="k">world (x,y,z)</span><span class="v">${fmt(wp.x)},${fmt(wp.y)},${fmt(wp.z)}</span></div>
     <div class="field" style="margin-top:10px"><label>rotation · local euler°</label>
       <div class="axislab"><span>x</span><span>y</span><span>z</span></div>
-      <div class="triplet"><input id="brx" value="${deg(eu.x)}"><input id="bry" value="${deg(eu.y)}"><input id="brz" value="${deg(eu.z)}"></div></div>
+      <div class="triplet"><input id="brx" aria-label="Bone local rotation in degrees X" value="${deg(eu.x)}"><input id="bry" aria-label="Bone local rotation in degrees Y" value="${deg(eu.y)}"><input id="brz" aria-label="Bone local rotation in degrees Z" value="${deg(eu.z)}"></div></div>
     ${isRoot?`<div class="field"><label>position · local · root</label>
       <div class="axislab"><span>x</span><span>y</span><span>z</span></div>
-      <div class="triplet"><input id="bpx" value="${r4(p.x)}"><input id="bpy" value="${r4(p.y)}"><input id="bpz" value="${r4(p.z)}"></div></div>`:''}
+      <div class="triplet"><input id="bpx" aria-label="Root bone local position X" value="${r4(p.x)}"><input id="bpy" aria-label="Root bone local position Y" value="${r4(p.y)}"><input id="bpz" aria-label="Root bone local position Z" value="${r4(p.z)}"></div></div>`:''}
     <div class="minibtns">
       <button class="btn" id="rstBone" style="flex:1;justify-content:center">Reset bone</button>
       <button class="btn ghost" id="rstPose" style="flex:1;justify-content:center">Reset pose</button></div>
