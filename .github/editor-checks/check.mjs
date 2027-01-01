@@ -51,6 +51,9 @@ try {
     await checkControls(page, name);
     if (!name.endsWith('-3d')) {
       await page.locator('#btnSample').click();
+      // Both asynchronous image callbacks redraw the inspector.
+      await page.locator('.charcard.active .thumb img').waitFor();
+      await page.locator('[data-lib]').first().waitFor();
       await page.locator('[data-bone]').first().dispatchEvent('pointerdown', { clientX: 600, clientY: 400 });
       await page.mouse.up();
       for (const endpoint of ['head', 'tail']) {
@@ -78,6 +81,7 @@ try {
       await page.keyboard.press('ArrowRight');
       assert.notEqual(await canvas.getAttribute('viewBox'), box);
       await page.locator('#btnAddSampleChar').click();
+      await page.locator('.charcard .thumb img').nth(1).waitFor();
       const first=page.locator('.charcard button.thumb').first();
       await first.press('Enter');
       assert.equal(await first.getAttribute('aria-pressed'), 'true');
