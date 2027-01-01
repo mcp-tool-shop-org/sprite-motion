@@ -59,7 +59,6 @@ try {
         const stage = document.querySelector('#stage');
         const sprite = svg.querySelector('[data-layer="sprite"] image');
         const weapon = svg.querySelector('[data-wid]');
-        const joint = svg.querySelector('[data-bone]');
         const matrix = svg.getScreenCTM.bind(svg);
         const bounds = stage.getBoundingClientRect.bind(stage);
         let reads = 0;
@@ -73,9 +72,10 @@ try {
             spriteRetained: sprite?.isConnected && !!sprite.getAttribute('href'),
             reads,
           };
+          const joint = svg.querySelector('[data-bone]');
           weapon?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
           result.weaponSelected = !!document.querySelector('#wp-bone');
-          result.jointRetained = !!svg.querySelector('[data-bone]') && !!joint;
+          result.jointRetained = joint?.isConnected;
           return result;
         } finally {
           delete svg.getScreenCTM;
@@ -94,6 +94,44 @@ try {
         }
       }
       await checkControls(page, name + ' bone inspector');
+      const pick=page.locator('#pickBone');
+      await pick.focus();
+      await page.keyboard.press('End');
+      assert.equal(await page.locator('#bn-hx').count(), 1);
+      assert.equal(await page.evaluate(() => document.activeElement.id), 'pickBone');
+      const canvas=page.locator('#svg');
+      const snap=page.locator('[data-tg="snap"]');
+      const before=await snap.getAttribute('class');
+      await page.locator('#btnSample').focus();
+      await page.keyboard.press('s');
+      assert.equal(await snap.getAttribute('class'), before);
+      await canvas.focus();
+      await page.keyboard.press('s');
+      assert.notEqual(await snap.getAttribute('class'), before);
+      const box=await canvas.getAttribute('viewBox');
+      await page.keyboard.press('ArrowRight');
+      assert.notEqual(await canvas.getAttribute('viewBox'), box);
+      await page.locator('#btnAddSampleChar').click();
+      await page.locator('.charcard .thumb img').nth(1).waitFor();
+      const first=page.locator('.charcard button.thumb').first();
+      await first.press('Enter');
+      assert.equal(await first.getAttribute('aria-pressed'), 'true');
+      assert.ok(await first.evaluate(el => document.activeElement === el));
+    } else {
+      await page.locator('#btnDemo').click();
+      const bone=page.locator('button.brow').first();
+      await bone.press('Enter');
+      assert.equal(await bone.getAttribute('aria-pressed'), 'true');
+      assert.ok(await bone.evaluate(el => document.activeElement === el));
+      const view=page.locator('canvas[aria-label^="3D viewport"]');
+      const badge=page.locator('#viewSeg button.on');
+      const before=await badge.textContent();
+      await page.locator('#btnDemo').press('v');
+      assert.equal(await badge.textContent(), before);
+      await view.press('v');
+      assert.notEqual(await badge.textContent(), before);
+      await view.press('ArrowUp');
+      await checkControls(page, name + ' demo inspector');
     }
     assert.deepEqual(errors, []);
     console.log(name + ' passed accessible name and contrast checks');
