@@ -227,6 +227,8 @@
     outline-offset: 2px;
   }
   input::placeholder, textarea::placeholder { color: var(--dim2); opacity: 1; }
+  svg.canvas:focus-visible { outline: 3px solid var(--amber); outline-offset: -4px; }
+  button.thumb, button.traytile { padding: 0; cursor: pointer; color: inherit; }
 </style>
 </head>
 <body>
@@ -245,7 +247,7 @@
       <button class="tog on" data-tg="labels"><span class="dot"></span>Labels</button>
       <button class="tog on" data-tg="sprite"><span class="dot"></span>Sprite</button>
       <button class="tog on" data-tg="bones"><span class="dot"></span>Bones</button>
-      <button class="tog on" data-tg="snap" title="Snap drags to grid + bone joints (S · hold Alt to disable)"><span class="dot"></span>Snap</button>
+      <button class="tog on" data-tg="snap" title="Snap drags to grid + bone joints (S with canvas focused · hold Alt to disable)"><span class="dot"></span>Snap</button>
       <button class="tog" data-tg="preview25" title="2.5D verification view (~35° camera) — shows weapon depth"><span class="dot"></span>2.5D</button>
     </div>
     <input class="snapstep" id="snapStep" aria-label="Grid snap increment in bone units" placeholder="auto" title="Grid snap increment in bone units (blank = auto gridStep)">
@@ -271,6 +273,7 @@
           <button class="btn ghost" id="btnAssignSprites" style="flex:1;justify-content:center;font-size:11px">Sprites…</button>
         </div>
       </div>
+      <select id="pickBone" class="fld" aria-label="Select bone" style="flex:none;width:calc(100% - 16px);margin:0 8px" disabled><option>Choose bone</option></select>
       <div class="charlist" id="charList"></div>
       <div class="tray" id="tray" style="display:none">
         <div class="lbl">Unassigned sprites · click a tile, then a character</div>
@@ -280,7 +283,7 @@
 
     <div class="stagewrap" id="stagewrap">
     <div class="stage" id="stage">
-      <svg class="canvas" id="svg" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="xMidYMid meet"></svg>
+      <svg class="canvas" id="svg" tabindex="0" role="group" aria-label="Pose canvas. Arrow keys pan, plus and minus zoom, S toggles snap." xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="xMidYMid meet"></svg>
       <div class="ruler-z" id="rulerZ"></div>
       <div class="ruler-x" id="rulerX"></div>
       <div class="ruler-corner">z↑<br>x→</div>
@@ -781,7 +784,18 @@
   }
 
   // ---------- inspector render ----------
+  var bonePicker=document.getElementById("pickBone"), listedSkeleton;
+  bonePicker.addEventListener("change",function(){
+    select(bonePicker.value ? "bone" : null,bonePicker.value || null);
+  });
   function renderInspector(){
+    if(listedSkeleton!==S.skeleton){
+      listedSkeleton=S.skeleton;
+      bonePicker.replaceChildren(new Option("Choose bone",""));
+      (S.skeleton?.bones || []).forEach(function(b){bonePicker.add(new Option(b.name,b.name));});
+      bonePicker.disabled=bonePicker.options.length===1;
+    }
+    bonePicker.value=S.sel.kind==="bone"?S.sel.id:"";
     var w=selWeapon(), b=selBone();
     if(w) renderWeaponInspector(w);
     else if(b) renderBoneInspector(b);
@@ -1231,10 +1245,28 @@
     var ss=document.getElementById("snapStep");
     if(ss) ss.addEventListener("input",function(){ var n=parseFloat(ss.value); SNAP.stepManual=(!isNaN(n)&&n>0)?n:null; });
   })();
-  window.addEventListener("keydown",function(e){
-    if(e.ctrlKey||e.metaKey||e.altKey) return;
-    var tag=(e.target.tagName||"").toLowerCase(); if(tag==="input"||tag==="textarea") return;
-    if(e.key==="s"||e.key==="S"){ var b=document.querySelector('[data-tg="snap"]'); if(b) b.click(); }
+  svg.addEventListener("pointerdown",function(){ svg.focus({preventScroll:true}); },true);
+  svg.addEventListener("keydown",function(e){
+    if(e.target!==svg || e.ctrlKey || e.metaKey || e.altKey) return;
+    var v=S.view;
+    switch(e.key){
+      case "ArrowLeft": v.x-=v.w/12; break;
+      case "ArrowRight": v.x+=v.w/12; break;
+      case "ArrowUp": v.y-=v.h/12; break;
+      case "ArrowDown": v.y+=v.h/12; break;
+      case "+": case "=": case "-": {
+        var factor=e.key==="-"?1.12:1/1.12;
+        v.x+=v.w*(1-factor)/2; v.y+=v.h*(1-factor)/2;
+        v.w*=factor; v.h*=factor;
+        break;
+      }
+      case "s": case "S":
+        if(!e.repeat) document.querySelector('[data-tg="snap"]').click();
+        break;
+      default: return;
+    }
+    e.preventDefault();
+    renderCanvas();
   });
 
   // ---------- toolbar buttons ----------
@@ -1400,7 +1432,7 @@
       var thumb=(c.sprite&&c.sprite.src)?('<img alt="" src="'+esc(c.sprite.src)+'">'):SKEL_GLYPH;
       var bones=c.skeleton?c.skeleton.bones.length:0;
       return '<div class="charcard'+(active?' active':'')+'" data-cid="'+c.id+'">'
-        +'<div class="thumb">'+thumb+'</div>'
+        +'<button type="button" class="thumb" aria-label="Select '+esc(c.name)+'" aria-pressed="'+active+'">'+thumb+'</button>'
         +'<div class="meta"><div class="nm" data-nm="'+c.id+'" title="double-click to rename">'+esc(c.name)+'</div>'
         +'<div class="sub">'+bones+' bones · '+(c.weapons?c.weapons.length:0)+' wpn</div></div>'
         +'<button class="x" data-delchar="'+c.id+'" title="Remove character">✕</button></div>';
@@ -1409,8 +1441,10 @@
       card.addEventListener("click",function(e){
         if(e.target.closest("[data-delchar]")||e.target.closest("input")) return;
         var id=card.getAttribute("data-cid");
-        if(P.traySel!=null){ assignTrayTo(id); return; }
-        activate(id);
+        var keyboard=e.detail===0;
+        if(P.traySel!=null) assignTrayTo(id);
+        else activate(id);
+        if(keyboard) el.querySelector(".charcard.active button.thumb")?.focus();
       });
     });
     el.querySelectorAll("[data-delchar]").forEach(function(b){ b.addEventListener("click",function(e){ e.stopPropagation(); removeChar(b.getAttribute("data-delchar")); }); });
@@ -1421,8 +1455,26 @@
     var t=document.getElementById("tray"), tt=document.getElementById("trayTiles");
     if(!P.tray.length){ t.style.display="none"; return; }
     t.style.display="block";
-    tt.innerHTML=P.tray.map(function(s,i){ return '<div class="traytile'+(P.traySel===i?" sel":"")+'" data-tray="'+i+'" style="background-image:url('+JSON.stringify(s.src)+')" title="'+esc(s.name)+'"><span class="tn">'+esc(s.name)+'</span></div>'; }).join("");
-    tt.querySelectorAll("[data-tray]").forEach(function(el){ el.addEventListener("click",function(){ var i=+el.getAttribute("data-tray"); P.traySel=(P.traySel===i?null:i); renderTray(); }); });
+    tt.replaceChildren();
+    P.tray.forEach(function(sprite,i){
+      var tile=document.createElement("button");
+      tile.type="button";
+      tile.className="traytile"+(P.traySel===i?" sel":"");
+      tile.dataset.tray=i;
+      tile.setAttribute("aria-pressed",String(P.traySel===i));
+      tile.style.backgroundImage="url("+JSON.stringify(sprite.src)+")";
+      tile.title=sprite.name;
+      var caption=document.createElement("span");
+      caption.className="tn";
+      caption.textContent=sprite.name;
+      tile.appendChild(caption);
+      tile.addEventListener("click",function(e){
+        P.traySel=P.traySel===i?null:i;
+        renderTray();
+        if(!e.detail) tt.children[i]?.focus();
+      });
+      tt.appendChild(tile);
+    });
   }
   function renderLibrary(){
     document.getElementById("libCnt").textContent=P.library.length;
@@ -1435,6 +1487,16 @@
     }).join("");
     el.querySelectorAll("[data-lib]").forEach(function(t){
       var id=t.getAttribute("data-lib");
+      var place=t.querySelector(".nm");
+      place.setAttribute("role","button");
+      place.setAttribute("aria-label","Place "+place.textContent);
+      place.tabIndex=0;
+      place.addEventListener("keydown",function(e){
+        if(e.key==="Enter" || e.key===" "){
+          e.preventDefault();
+          if(!e.repeat) t.dispatchEvent(new MouseEvent("dblclick"));
+        }
+      });
       t.addEventListener("dragstart",function(e){ e.dataTransfer.setData("text/prop",id); e.dataTransfer.setData("text/plain",id); e.dataTransfer.effectAllowed="copy"; dragProp=id; });
       t.addEventListener("dragend",function(){ dragProp=null; document.getElementById("stagewrap").classList.remove("dropactive"); });
       t.addEventListener("click",function(e){ if(e.target.closest("[data-dellib]"))return; P.libSel=(P.libSel===id?null:id); renderLibrary(); });
