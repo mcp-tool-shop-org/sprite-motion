@@ -87,22 +87,29 @@ try {
         };
       });
       await page.locator('#fileWeapon').setInputFiles({ name: 'triangle.gltf', mimeType: 'model/gltf+json', buffer });
-      await page.waitForFunction(async length => {
+      const storedSize = await page.evaluate(async () => {
         const db = await new Promise((resolve, reject) => {
           const open = indexedDB.open('sprite-motion-3d');
           open.onsuccess = () => resolve(open.result);
           open.onerror = () => reject(open.error);
         });
         try {
-          if (!db.objectStoreNames.contains('drafts')) return false;
-          const draft = await new Promise((resolve, reject) => {
-            const get = db.transaction('drafts').objectStore('drafts').get('current');
-            get.onsuccess = () => resolve(get.result);
-            get.onerror = () => reject(get.error);
-          });
-          return draft?.library.some(asset => asset.name === 'triangle' && asset.glb instanceof Blob && asset.glb.size === length);
+          const deadline = performance.now() + 15000;
+          do {
+            const draft = await new Promise((resolve, reject) => {
+              const get = db.transaction('drafts').objectStore('drafts').get('current');
+              get.onsuccess = () => resolve(get.result);
+              get.onerror = () => reject(get.error);
+            });
+            const model = draft?.library.find(asset => asset.name === 'triangle');
+            if (model?.glb instanceof Blob) return model.glb.size;
+            await new Promise(done => setTimeout(done, 150));
+          } while (performance.now() < deadline);
+          throw new Error('No committed triangle blob. ' + document.querySelector('#toast').textContent);
         } finally { db.close(); }
-      }, buffer.length, { polling: 150 });
+      });
+      assert.equal(storedSize, buffer.length);
+      console.log('Committed binary bytes', storedSize);
       assert.equal(await page.evaluate(() => window.largeEncodes), 0);
       await page.reload();
       await page.waitForFunction(() => window.__sm);
