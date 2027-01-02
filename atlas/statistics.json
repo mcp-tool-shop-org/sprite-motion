@@ -67,7 +67,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "pipeline",
-      "qualifyingSourceCommits": 0,
+      "qualifyingSourceCommits": 1,
       "rebaseline": null
     },
     {
@@ -115,7 +115,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "tests",
-      "qualifyingSourceCommits": 0,
+      "qualifyingSourceCommits": 1,
       "rebaseline": null
     }
   ],
@@ -173,29 +173,44 @@
         "path": "app/sprite-motion.slim.html"
       },
       {
-        "commits": 1,
-        "lines": 59,
+        "commits": 2,
+        "lines": 99,
         "path": "atlas/README.md"
       },
       {
-        "commits": 1,
-        "lines": 26,
+        "commits": 2,
+        "lines": 30,
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 1,
-        "lines": 89,
+        "commits": 2,
+        "lines": 218,
         "path": "atlas/page.json"
       },
       {
-        "commits": 1,
-        "lines": 351,
+        "commits": 2,
+        "lines": 616,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 1,
-        "lines": 427,
+        "commits": 2,
+        "lines": 955,
         "path": "atlas/structure.json"
+      },
+      {
+        "commits": 1,
+        "lines": 13,
+        "path": "pipeline/apply_placement.py"
+      },
+      {
+        "commits": 1,
+        "lines": 62,
+        "path": "pipeline/placement_paths.py"
+      },
+      {
+        "commits": 1,
+        "lines": 83,
+        "path": "tests/test_placement_paths.py"
       }
     ]
   },
@@ -203,9 +218,9 @@
     "level": "low",
     "reason": "fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions"
   },
-  "generatedAt": "2027-01-02T13:01:05.000Z",
+  "generatedAt": "2027-01-02T13:30:50.643Z",
   "generatedFrom": {
-    "commit": "1657a08ca84508fc60ce502c36c3cc5e33b5bd28"
+    "commit": "6be96db2afad09c6aa35ac65d529b3d97818777d"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -260,7 +275,7 @@
     }
   ],
   "parameters": {
-    "appliedChangesetLimit": 10.25,
+    "appliedChangesetLimit": 11,
     "changeset": 50,
     "changesetFraction": 0.25,
     "cohesionDrop": 0.2,
@@ -269,16 +284,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "both",
-    "headDate": "2027-01-02T02:57:56-05:00",
-    "inScopeFiles": 41,
+    "headDate": "2027-01-02T08:07:18-05:00",
+    "inScopeFiles": 44,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 9,
+    "qualifyingCommits": 10,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-06T07:57:56.000Z",
+    "since": "2026-07-06T13:07:18.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
