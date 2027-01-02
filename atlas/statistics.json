@@ -17,7 +17,7 @@
       "confidence": "low",
       "highWater": null,
       "name": ".github",
-      "qualifyingSourceCommits": 7,
+      "qualifyingSourceCommits": 8,
       "rebaseline": null
     },
     {
@@ -123,8 +123,8 @@
     "definition": "commits is how many commits in the window touch the file, including merges and commits dropped from coupling. lines is added plus deleted in those commits.",
     "files": [
       {
-        "commits": 7,
-        "lines": 428,
+        "commits": 8,
+        "lines": 435,
         "path": ".github/editor-checks/check.mjs"
       },
       {
@@ -184,7 +184,7 @@
       },
       {
         "commits": 3,
-        "lines": 116,
+        "lines": 113,
         "path": "atlas/README.md"
       },
       {
@@ -194,17 +194,17 @@
       },
       {
         "commits": 3,
-        "lines": 270,
+        "lines": 272,
         "path": "atlas/page.json"
       },
       {
         "commits": 3,
-        "lines": 669,
+        "lines": 700,
         "path": "atlas/statistics.json"
       },
       {
         "commits": 3,
-        "lines": 1016,
+        "lines": 1020,
         "path": "atlas/structure.json"
       },
       {
@@ -233,9 +233,9 @@
     "level": "low",
     "reason": "fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions"
   },
-  "generatedAt": "2027-01-02T13:43:22.778Z",
+  "generatedAt": "2027-01-02T14:38:59.370Z",
   "generatedFrom": {
-    "commit": "a3bb65003f8cf0655e995be6d18c8ebf5f7bd036"
+    "commit": "c6a8f4c0e6df04b5b8641efcee49f8496146c38c"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -249,23 +249,23 @@
     {
       "a": ".github/editor-checks/check.mjs",
       "b": "app/sprite-motion-3d.html",
-      "either": 7,
-      "shared": 5,
-      "strength": 0.714286
-    },
-    {
-      "a": ".github/editor-checks/check.mjs",
-      "b": "app/sprite-motion.html",
       "either": 8,
       "shared": 5,
       "strength": 0.625
     },
     {
       "a": ".github/editor-checks/check.mjs",
+      "b": "app/sprite-motion.html",
+      "either": 8,
+      "shared": 6,
+      "strength": 0.75
+    },
+    {
+      "a": ".github/editor-checks/check.mjs",
       "b": "app/sprite-motion.slim.html",
-      "either": 7,
+      "either": 8,
       "shared": 5,
-      "strength": 0.714286
+      "strength": 0.625
     },
     {
       "a": "app/sprite-motion-3d.html",
@@ -299,7 +299,7 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "both",
-    "headDate": "2027-01-02T08:33:29-05:00",
+    "headDate": "2027-01-02T08:49:29-05:00",
     "inScopeFiles": 44,
     "pinnedStart": null,
     "priorFloor": "fallen",
@@ -308,7 +308,7 @@
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-06T13:33:29.000Z",
+    "since": "2026-07-06T13:49:29.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",
