@@ -24,6 +24,10 @@ PLACEMENT FORMATS (dispatched per-weapon):
   Dispatch key: presence of `rootTransform` -> v4, else v3.
 """
 import bpy, sys, os, json, math, mathutils, numpy as np
+_PIPE_DIR = os.path.dirname(os.path.abspath(__file__))
+if _PIPE_DIR not in sys.path:
+    sys.path.insert(0, _PIPE_DIR)
+from placement_paths import resolve_roster_output_path
 argv = sys.argv[sys.argv.index("--")+1:]
 def arg(n, d=None): return argv[argv.index(n)+1] if n in argv else d
 PLACE = arg("--placement"); CHAR = arg("--char"); OUT = arg("--out")
@@ -355,7 +359,11 @@ def rig_character(char_glb, block, assets, out):
     bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True)
     print(f"[export] {out} ({os.path.getsize(out)//1024} KB)", flush=True)
 
-man = json.load(open(MANIFEST, encoding="utf-8")) if MANIFEST else {}
+if MANIFEST:
+    with open(MANIFEST, encoding="utf-8") as _mf:
+        man = json.load(_mf)
+else:
+    man = {}
 assets = dict(man.get("weapons", {})); assets.update(ASSETS_CLI)
 man_chars = man.get("characters", {})
 
@@ -367,7 +375,8 @@ if P.get("format") == "sprite-motion.placements" or "characters" in P:    # whol
         name = block.get("skeleton"); glb = man_chars.get(name)
         if not glb or not os.path.exists(glb):
             print(f"[skip] no rigged GLB mapped for '{name}'", flush=True); continue
-        rig_character(glb, block, assets, os.path.join(outdir, f"{name}_placed.glb"))
+        out_path = resolve_roster_output_path(outdir, name)
+        rig_character(glb, block, assets, out_path)
 else:                                                                     # single character
     if not CHAR: print("[error] single placement needs --char <rigged>.glb", flush=True); sys.exit(1)
     rig_character(CHAR, P, assets, OUT or os.path.splitext(CHAR)[0] + "_placed.glb")

@@ -1,7 +1,7 @@
 {
   "boundaries": [
     {
-      "dynamicReads": 0,
+      "dynamicReads": 1,
       "dynamicSpawns": 0,
       "dynamicSpawnsInTests": 0,
       "dynamicWrites": 0,
@@ -9,8 +9,231 @@
       "externals": 0,
       "files": [
         {
-          "hash": "010dd12e5530ddffdbd8c129a75af236dc1fa0ab97991078414b8ac90b0ecb9d",
+          "entry": "checkWaveS",
+          "entryRule": 1,
+          "failurePaths": [
+            {
+              "kind": "throw",
+              "line": 392
+            }
+          ],
+          "hash": "804fd30556bc70a6c5a265accc86e6d382da5d866edb7dd1a547134bd410e657",
+          "importNames": [
+            {
+              "form": "import",
+              "line": 1,
+              "names": [
+                {
+                  "name": "chromium"
+                }
+              ],
+              "purl": "pkg:npm/playwright-core",
+              "specifier": "playwright-core",
+              "typeOnly": false
+            }
+          ],
+          "packages": [
+            {
+              "manifest": ".github/editor-checks/package.json",
+              "purl": "pkg:npm/playwright-core"
+            }
+          ],
+          "path": ".github/editor-checks/check.mjs",
+          "sequences": [
+            {
+              "calls": [
+                {
+                  "line": 14,
+                  "name": "locator",
+                  "target": null
+                },
+                {
+                  "line": 19,
+                  "name": "evaluate",
+                  "target": null
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": true,
+              "isDefaultExport": false,
+              "name": "checkControls"
+            },
+            {
+              "calls": [
+                {
+                  "line": 33,
+                  "name": "evaluate",
+                  "target": null
+                },
+                {
+                  "line": 34,
+                  "name": "addScriptTag",
+                  "target": null
+                },
+                {
+                  "line": 37,
+                  "name": "locator",
+                  "target": null
+                },
+                {
+                  "line": 54,
+                  "name": "evaluate",
+                  "target": null
+                },
+                {
+                  "line": 68,
+                  "name": "locator",
+                  "target": null
+                },
+                {
+                  "line": 130,
+                  "name": "waitForTimeout",
+                  "target": null
+                },
+                {
+                  "line": 131,
+                  "name": "evaluate",
+                  "target": null
+                },
+                {
+                  "line": 132,
+                  "name": "waitForTimeout",
+                  "target": null
+                },
+                {
+                  "line": 133,
+                  "name": "evaluate",
+                  "target": null
+                },
+                {
+                  "line": 135,
+                  "name": "locator",
+                  "target": null
+                },
+                {
+                  "line": 138,
+                  "name": "waitForFunction",
+                  "target": null
+                },
+                {
+                  "line": 139,
+                  "name": "evaluate",
+                  "target": null
+                },
+                {
+                  "line": 144,
+                  "name": "setViewportSize",
+                  "target": null
+                },
+                {
+                  "line": 145,
+                  "name": "waitForTimeout",
+                  "target": null
+                },
+                {
+                  "line": 146,
+                  "name": "evaluate",
+                  "target": null
+                },
+                {
+                  "line": 157,
+                  "name": "setViewportSize",
+                  "target": null
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": true,
+              "isDefaultExport": false,
+              "name": "checkWaveS"
+            },
+            {
+              "calls": [
+                {
+                  "line": 176,
+                  "name": "locator",
+                  "target": null
+                },
+                {
+                  "line": 177,
+                  "name": "waitForFunction",
+                  "target": null
+                },
+                {
+                  "line": 178,
+                  "name": "locator",
+                  "target": null
+                },
+                {
+                  "line": 181,
+                  "name": "evaluate",
+                  "target": null
+                },
+                {
+                  "line": 182,
+                  "name": "locator",
+                  "target": null
+                },
+                {
+                  "line": 207,
+                  "name": "waitForFunction",
+                  "target": null
+                },
+                {
+                  "line": 208,
+                  "name": "reload",
+                  "target": null
+                },
+                {
+                  "line": 209,
+                  "name": "locator",
+                  "target": null
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": true,
+              "isDefaultExport": false,
+              "name": "check2dAssets"
+            },
+            {
+              "calls": [
+                {
+                  "line": 221,
+                  "name": "locator",
+                  "target": null
+                },
+                {
+                  "line": 227,
+                  "name": "waitForFunction",
+                  "target": null
+                },
+                {
+                  "line": 228,
+                  "name": "locator",
+                  "target": null
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": true,
+              "isDefaultExport": false,
+              "name": "check3dAssets"
+            }
+          ]
+        },
+        {
+          "hash": "a77d23e6816271afe761f03f37c3683ec7df52ad2a551d9e7a8ee434708b5da7",
+          "path": ".github/editor-checks/package-lock.json"
+        },
+        {
+          "hash": "9f2e3b9b3e30802c24cb8f919764a6d412a5ce31c627b5cc23bd1d10a4628a3c",
+          "path": ".github/editor-checks/package.json"
+        },
+        {
+          "hash": "ecc7bab0cb168cdab57773239ab13a8c55ae6eacea7a1e41400095e5762fc2f5",
           "path": ".github/workflows/atlas.yml"
+        },
+        {
+          "hash": "89b41087be41a7c518ba786659003f1b6bf6e8f3047f03666fe0f5a186f33d7a",
+          "path": ".github/workflows/scorecard.yml"
         }
       ],
       "globs": [
@@ -32,15 +255,15 @@
       "externals": 0,
       "files": [
         {
-          "hash": "7b1f475d381b438fd9a9746962ed1eff9f0607768376ca121612a5f0e539b4cd",
+          "hash": "1902743b15bffb16072135516a29e4c91268353c47ea25618941676afd35bacb",
           "path": "app/sprite-motion-3d.html"
         },
         {
-          "hash": "acf64f9719fdfb55e1536ef7cbb49a399926402bbc57951b5be3a798618f104a",
+          "hash": "1b237a74c00f480aec1828c6db43e52567bd2a819f00093c59140ab6c8433f88",
           "path": "app/sprite-motion.html"
         },
         {
-          "hash": "2a2ed7a1df71c43a9deff4b28c2dae60fedd32c5a2663d8f638c776d68354c6c",
+          "hash": "9da6ad4497729e36d867bef07597a796307bf732a6c3c5ef9723de59d9464c99",
           "path": "app/sprite-motion.slim.html"
         }
       ],
@@ -129,25 +352,28 @@
             {
               "in": "_import_weapon",
               "kind": "except",
-              "line": 61
+              "line": 65
             },
             {
               "in": "deform_fix",
               "kind": "except",
-              "line": 312
-            },
-            {
-              "in": "rig_character",
-              "kind": "except",
-              "line": 342
+              "line": 316
             },
             {
               "in": "rig_character",
               "kind": "except",
               "line": 346
+            },
+            {
+              "in": "rig_character",
+              "kind": "except",
+              "line": 350
             }
           ],
-          "hash": "61c3a71682fd803f5d53697e1c71dfbd3f4b0e81f4995ae603fa19186424e14d",
+          "hash": "234a757992c8bc7ce850df2b81418c43881e81544b2c1f08afa35766f72e1a5a",
+          "importsFiles": [
+            "pipeline/placement_paths.py"
+          ],
           "path": "pipeline/apply_placement.py"
         },
         {
@@ -177,6 +403,66 @@
         {
           "hash": "75bf8c15cde6e7baf1af8ab611039fcd99fc6d65c438adc9fa196eeac69ccad1",
           "path": "pipeline/placement.v4.example.json"
+        },
+        {
+          "exports": [
+            "resolve_roster_output_path",
+            "safe_output_stem"
+          ],
+          "failurePaths": [
+            {
+              "in": "safe_output_stem",
+              "kind": "raise",
+              "line": 21
+            },
+            {
+              "in": "safe_output_stem",
+              "kind": "raise",
+              "line": 23
+            },
+            {
+              "in": "safe_output_stem",
+              "kind": "raise",
+              "line": 25
+            },
+            {
+              "in": "safe_output_stem",
+              "kind": "raise",
+              "line": 27
+            },
+            {
+              "in": "resolve_roster_output_path",
+              "kind": "raise",
+              "line": 41
+            },
+            {
+              "in": "resolve_roster_output_path",
+              "kind": "raise",
+              "line": 46
+            },
+            {
+              "in": "resolve_roster_output_path",
+              "kind": "raise",
+              "line": 48
+            },
+            {
+              "in": "resolve_roster_output_path",
+              "kind": "except",
+              "line": 52
+            },
+            {
+              "in": "resolve_roster_output_path",
+              "kind": "raise",
+              "line": 53
+            },
+            {
+              "in": "resolve_roster_output_path",
+              "kind": "raise",
+              "line": 61
+            }
+          ],
+          "hash": "33c175cae73b84511856d3440ad0467482a6a7eeda5fc65822c6746d36c7f864",
+          "path": "pipeline/placement_paths.py"
         },
         {
           "hash": "2bc674aa329cbe2d7402617b4bec5c5c573ed7c57133e09889ff72681a6eed01",
@@ -221,7 +507,7 @@
       "outsideReads": 5,
       "outsideWrites": 3,
       "role": "code",
-      "testedBy": 0,
+      "testedBy": 1,
       "unresolvedSites": 0
     },
     {
@@ -293,12 +579,56 @@
       "role": "docs",
       "testedBy": 0,
       "unresolvedSites": 0
+    },
+    {
+      "dynamicReads": 0,
+      "dynamicSpawns": 0,
+      "dynamicSpawnsInTests": 0,
+      "dynamicWrites": 0,
+      "entryPoints": [],
+      "externals": 0,
+      "files": [
+        {
+          "hash": "93833d4bc3ec25eeec7cb09522097a3aac9cca24ec98c8c4483038b45d63b4fe",
+          "importsFiles": [
+            "pipeline/placement_paths.py"
+          ],
+          "path": "tests/test_placement_paths.py",
+          "pytestStyle": true,
+          "testFramework": "unittest"
+        }
+      ],
+      "globs": [
+        "tests/**"
+      ],
+      "importConfidence": "full",
+      "name": "tests",
+      "origin": "authored",
+      "role": "test",
+      "testedBy": 0,
+      "unresolvedSites": 0
     }
   ],
   "doors": [
     {
       "checksCount": 0,
       "commands": [
+        {
+          "dir": ".github/editor-checks",
+          "job": "editors",
+          "programs": [
+            "npm"
+          ],
+          "step": "2"
+        },
+        {
+          "dir": ".github/editor-checks",
+          "job": "editors",
+          "programs": [
+            "node"
+          ],
+          "step": "3"
+        },
         {
           "dir": "",
           "job": "atlas",
@@ -311,6 +641,35 @@
       "elsewhere": [],
       "file": ".github/workflows/atlas.yml",
       "jobs": [
+        {
+          "basis": "declared",
+          "name": "editors",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ],
+          "setup": [
+            {
+              "ranges": [
+                {
+                  "from": "22",
+                  "range": ">=22.0.0 <23.0.0-0"
+                }
+              ],
+              "step": "1",
+              "uses": "actions/setup-node",
+              "version": "22"
+            }
+          ]
+        },
         {
           "basis": "declared",
           "name": "atlas",
@@ -348,10 +707,22 @@
         "contents:read"
       ],
       "pushes": false,
-      "reach": [],
+      "reach": [
+        {
+          "boundary": ".github",
+          "depth": 0,
+          "files": 1
+        }
+      ],
       "readers": [],
-      "runs": [],
-      "runsCount": 0,
+      "runs": [
+        {
+          "job": "editors",
+          "path": ".github/editor-checks/check.mjs",
+          "runKind": "executes"
+        }
+      ],
+      "runsCount": 1,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -392,13 +763,89 @@
         "actions/setup-node"
       ],
       "usesWorkflowToken": false
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": ".github/workflows/scorecard.yml",
+      "jobs": [
+        {
+          "basis": "declared",
+          "name": "analysis",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
+        }
+      ],
+      "landings": [],
+      "mentions": [],
+      "name": "OpenSSF Scorecard",
+      "permissions": [
+        "actions:read",
+        "contents:read",
+        "id-token:write",
+        "security-events:write"
+      ],
+      "pushes": false,
+      "reach": [],
+      "readers": [],
+      "runs": [],
+      "runsCount": 0,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [
+        {
+          "event": "branch_protection_rule"
+        },
+        {
+          "cron": "23 10 * * 1",
+          "event": "schedule"
+        },
+        {
+          "event": "workflow_dispatch"
+        }
+      ],
+      "uses": [
+        "actions/checkout",
+        "actions/upload-artifact",
+        "github/codeql-action/upload-sarif",
+        "ossf/scorecard-action"
+      ],
+      "usesWorkflowToken": false
     }
   ],
-  "edges": [],
+  "edges": [
+    {
+      "from": "tests",
+      "fromTests": true,
+      "kind": "file",
+      "to": "pipeline"
+    }
+  ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "6d60aa92366e0ba2a6ba1fa6962d6fa734b27e75",
-    "tracked": 30
+    "commit": "1657a08ca84508fc60ce502c36c3cc5e33b5bd28",
+    "tracked": 36
   },
   "landings": [
     {
@@ -418,10 +865,55 @@
       "writers": []
     }
   ],
+  "manifests": [
+    {
+      "name": "sprite-motion-editor-checks",
+      "path": ".github/editor-checks/package.json",
+      "private": true,
+      "role": "installed",
+      "roleFrom": "door Atlas, job editors, step 2: npm ci in .github/editor-checks"
+    }
+  ],
   "overlaps": [],
+  "packageDependencies": [
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": ".github/editor-checks/package.json",
+      "name": "axe-core",
+      "purl": "pkg:npm/axe-core",
+      "range": "4.14.1",
+      "version": "4.14.1",
+      "versionFrom": ".github/editor-checks/package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": ".github/editor-checks/package.json",
+      "name": "playwright-core",
+      "purl": "pkg:npm/playwright-core",
+      "range": "1.66.1",
+      "version": "1.66.1",
+      "versionFrom": ".github/editor-checks/package-lock.json"
+    },
+    {
+      "field": "devDependencies",
+      "kind": "registry",
+      "manifest": ".github/editor-checks/package.json",
+      "name": "three",
+      "purl": "pkg:npm/three",
+      "range": "0.160.0",
+      "version": "0.160.0",
+      "versionFrom": ".github/editor-checks/package-lock.json"
+    }
+  ],
   "packageFacts": 1,
+  "packagesPublished": [],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 0,
+  "testFiles": 1,
+  "testsNotRun": [
+    "tests/test_placement_paths.py"
+  ],
   "unassigned": []
 }
