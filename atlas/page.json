@@ -19,65 +19,35 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 6,
+      "added": 0,
       "assigned": 0,
-      "changed": 5,
+      "changed": 1,
       "moved": 0,
-      "parts": 4,
+      "parts": 1,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "import-added",
-        "sentence": "tests now imports pipeline.",
-        "subjects": [
-          "tests",
-          "pipeline"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "Atlas now also runs .github/editor-checks/check.mjs.",
-        "subjects": [
-          ".github/workflows/atlas.yml",
-          ".github/editor-checks/check.mjs"
-        ]
-      },
-      {
-        "kind": "door",
-        "sentence": "OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`23 10 * * 1`), Monday at 10:23 UTC; or by hand. It runs no file this map can see.",
-        "subjects": [
-          ".github/workflows/scorecard.yml"
-        ]
-      },
-      {
-        "kind": "part",
-        "sentence": "tests is a new part, drawn from `tests/**`.",
-        "subjects": [
-          "tests"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "6 files added and 5 changed content, across 4 parts.",
+        "sentence": "Nothing structural changed since 2027-01-02; 1 file changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "6d60aa92366e0ba2a6ba1fa6962d6fa734b27e75",
-      "generatedAt": "2026-12-05T18:37:46.055Z"
+      "commit": "6be96db2afad09c6aa35ac65d529b3d97818777d",
+      "generatedAt": "2027-01-02T13:30:50.643Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "1657a08ca84508fc60ce502c36c3cc5e33b5bd28",
+  "commit": "a3bb65003f8cf0655e995be6d18c8ebf5f7bd036",
   "defaultBranch": "main",
-  "derived": "7 parts, mostly Python (5 files), HTML (3) and JavaScript (1). Work enters through 2 doors; the busiest is Atlas, which reaches 1 part.",
+  "derived": "7 parts, mostly Python (6 files), HTML (3) and JavaScript (1). Work enters through 2 doors; the busiest is Atlas, which reaches 1 part.",
   "doors": [
     {
       "checks": [],
@@ -138,7 +108,7 @@
   "edges": [],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-02T13:01:05.000Z",
+  "generatedAt": "2027-01-02T13:43:22.778Z",
   "limits": [
     "1 read uses a path built at run time and is not named here.",
     "2 writes and 5 reads go to a path their caller passes, not to this repository.",
@@ -164,7 +134,7 @@
   "startNote": "Atlas reaches .github (1 file), but no file it runs leads on into code this map can follow, so there is no path of files to read in order.",
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 1,
+  "testFiles": 2,
   "testedBy": {
     "pipeline": 1
   },
@@ -180,7 +150,7 @@
   "untested": [],
   "untestedNote": [
     "app holds only HTML files, which this map does not read, so whether a test touches it cannot be seen.",
-    "tests/test_placement_paths.py runs in no workflow."
+    "2 test files run in no workflow: tests/test_placement_paths.py and tests/test_sample_bundle.py."
   ],
   "written": 0
 }

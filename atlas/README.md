@@ -1,18 +1,14 @@
 # sprite-motion: how it works
 
-Mapped at 2027-01-02 from commit 1657a08 by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit a3bb650 by Atlas 1.28.0.
 
 ## What this is
 
-7 parts, mostly Python (5 files), HTML (3) and JavaScript (1). Work enters through 2 doors; the busiest is Atlas, which reaches 1 part.
+7 parts, mostly Python (6 files), HTML (3) and JavaScript (1). Work enters through 2 doors; the busiest is Atlas, which reaches 1 part.
 
-## What changed since 2026-12-05 (6d60aa9)
+## What changed since 2027-01-02 (6be96db)
 
-- tests now imports pipeline.
-- Atlas now also runs .github/editor-checks/check.mjs.
-- OpenSSF Scorecard (.github/workflows/scorecard.yml) is a new door. It starts on a `branch_protection_rule` event; on a schedule (`23 10 * * 1`), Monday at 10:23 UTC; or by hand. It runs no file this map can see.
-- tests is a new part, drawn from `tests/**`.
-- 6 files added and 5 changed content, across 4 parts.
+Nothing structural changed since 2027-01-02; 1 file changed content.
 
 ## What comes in
 
@@ -49,7 +45,7 @@ Every code part this map reads is imported by at least one test.
 
 app holds only HTML files, which this map does not read, so whether a test touches it cannot be seen.
 
-tests/test_placement_paths.py runs in no workflow.
+2 test files run in no workflow: tests/test_placement_paths.py and tests/test_sample_bundle.py.
 
 ## Written but never read
 
