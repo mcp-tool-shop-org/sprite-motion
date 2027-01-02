@@ -18,11 +18,143 @@ async function checkControls(page, label) {
   assert.deepEqual(missing, [], label + ' unnamed controls: ' + missing);
   const violations = await page.evaluate(async () => {
     const result = await window.axe.run(document, {
-      runOnly: ['color-contrast', 'label', 'image-alt', 'select-name'],
+      runOnly: [
+        'color-contrast', 'label', 'image-alt', 'select-name',
+        'target-size', 'landmark-one-main', 'page-has-heading-one',
+        'bypass', 'scrollable-region-focusable',
+      ],
     });
-    return result.violations.flatMap(rule => rule.nodes.map(n => [n.target, n.failureSummary]));
+    return result.violations.flatMap(rule => rule.nodes.map(n => [rule.id, n.target, n.failureSummary]));
   });
   assert.deepEqual(violations, [], label + ' ' + JSON.stringify(violations.slice(0, 10)));
+}
+
+async function checkWaveS(page, name, is3d) {
+  if (!(await page.evaluate(() => Boolean(window.axe)))) {
+    await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+  }
+  // 1. Landmarks, headings, skip link, live toast (1e7ac710, 0bdebaf7)
+  assert.equal(await page.locator('a.skip-link').count(), 1, name + ' skip link');
+  assert.equal(await page.locator('header').count(), 1, name + ' header landmark');
+  assert.equal(await page.locator('main').count(), 1, name + ' main landmark');
+  assert.equal(await page.locator('h1').count(), 1, name + ' h1 heading');
+  assert.ok(await page.locator('h2').count() >= 1, name + ' h2 headings');
+  assert.equal(await page.locator('#toast').getAttribute('role'), 'status', name + ' toast role');
+  assert.equal(await page.locator('#toast').getAttribute('aria-live'), 'polite', name + ' toast aria-live');
+
+  // 2. Command palette dialog semantics, contrast, scrollable focus, focus trap & restore (0bdebaf7, 7376f0c5, d5a83626)
+  const trigger = is3d ? page.locator('#btnDemo') : page.locator('#btnSample');
+  await trigger.focus();
+  await page.keyboard.press('Control+k');
+  const palDialog = is3d ? page.locator('#palette') : page.locator('.cmdp');
+  const palList = is3d ? page.locator('#palList') : page.locator('.cmdp-list');
+  assert.equal(await palDialog.getAttribute('role'), 'dialog', name + ' palette role');
+  assert.equal(await palDialog.getAttribute('aria-modal'), 'true', name + ' palette aria-modal');
+  assert.equal(await palList.getAttribute('tabindex'), '0', name + ' palette scroll list focusable');
+  const palViolations = await page.evaluate(async (sel) => {
+    const result = await window.axe.run(document.querySelector(sel), {
+      runOnly: ['color-contrast', 'scrollable-region-focusable'],
+    });
+    return result.violations.flatMap(r => r.nodes.map(n => [r.id, n.target, n.failureSummary]));
+  }, is3d ? '#palette' : '.cmdp');
+  assert.deepEqual(palViolations, [], name + ' palette axe: ' + JSON.stringify(palViolations));
+  await page.keyboard.press('Tab');
+  assert.ok(await palDialog.evaluate(el => el.contains(document.activeElement)), name + ' palette focus trapped on Tab');
+  await page.keyboard.press('Escape');
+  assert.ok(await trigger.evaluate(el => document.activeElement === el), name + ' palette restores focus on Escape');
+
+  if (!is3d) {
+    // 3a. 2D paste modal dialog + focus trap + restore (0bdebaf7)
+    const btnPaste = page.locator('#btnPaste');
+    await btnPaste.focus();
+    await btnPaste.click();
+    const pm = page.locator('#pasteModal');
+    assert.equal(await pm.getAttribute('role'), 'dialog');
+    assert.equal(await pm.getAttribute('aria-modal'), 'true');
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await pm.evaluate(el => el.contains(document.activeElement)), name + ' paste modal focus trapped');
+    await page.keyboard.press('Escape');
+    assert.ok(await btnPaste.evaluate(el => document.activeElement === el), name + ' paste modal restores focus');
+
+    // 3b. 2D keyboard character rename (d5a83626)
+    const renBtn = page.locator('.charcard.active button[data-renchar]');
+    await renBtn.focus();
+    await renBtn.press('Enter');
+    const renInput = page.locator('.charcard.active .nm input');
+    await renInput.fill('renamed_guard');
+    await renInput.press('Enter');
+    assert.equal(await page.locator('.charcard.active .nm').textContent(), 'renamed_guard');
+
+    // 3c. 2D keyboard weapon anchor editing (d5a83626, 2151daa3)
+    const gu = page.locator('#wp-gu');
+    if (await gu.count() === 0) await page.locator('[data-selw]').first().click();
+    await gu.waitFor();
+    await gu.fill('0.35');
+    assert.ok((await page.locator('#wp-gripval').textContent()).startsWith('0.35'));
+    const thumb = page.locator('#wp-thumb');
+    await thumb.focus();
+    await thumb.press('ArrowRight');
+    assert.ok((await page.locator('#wp-gripval').textContent()).startsWith('0.37'));
+    assert.equal(await page.locator('[data-tg="grid"]').getAttribute('aria-pressed'), 'true');
+  } else {
+    // 3d. 3D collapsible panel headers are semantic buttons with aria-expanded (d5a83626)
+    const headers = page.locator('button.panel-h');
+    assert.equal(await headers.count(), 7, '3D 7 collapsible button.panel-h headers');
+    const rolesHeader = page.locator('#panelRoles button.panel-h');
+    assert.equal(await rolesHeader.getAttribute('aria-expanded'), 'false');
+    await rolesHeader.focus();
+    await rolesHeader.press('Enter');
+    assert.equal(await rolesHeader.getAttribute('aria-expanded'), 'true');
+
+    // 3e. 3D keyboard weapon anchor editing (d5a83626, 2151daa3)
+    await page.locator('#libList [data-place]').first().click();
+    const gx = page.locator('#gx');
+    await gx.waitFor();
+    await gx.fill('0.12');
+    await gx.press('Tab');
+    assert.ok((await page.locator('#gripKv').textContent()).startsWith('0.12'));
+
+    // 3f. 3D contact sheet dialog + focus trap + restore (0bdebaf7)
+    const btnSheet = page.locator('#btnSheet');
+    await btnSheet.focus();
+    await btnSheet.click();
+    const sheet = page.locator('#sheet');
+    assert.equal(await sheet.getAttribute('role'), 'dialog');
+    assert.equal(await sheet.getAttribute('aria-modal'), 'true');
+    await page.keyboard.press('Tab');
+    assert.ok(await sheet.evaluate(el => el.contains(document.activeElement)), '3D sheet focus trapped');
+    await page.keyboard.press('Escape');
+    assert.ok(await btnSheet.evaluate(el => document.activeElement === el), '3D sheet restores focus');
+
+    // 3g. 3D on-demand render stops while idle (7d2efba2)
+    await page.waitForTimeout(450);
+    const idleStart = await page.evaluate(() => window.__sm.renderCount);
+    await page.waitForTimeout(500);
+    const idleEnd = await page.evaluate(() => window.__sm.renderCount);
+    assert.equal(idleEnd, idleStart, '3D editor rendered while idle: ' + idleStart + ' -> ' + idleEnd);
+    const view = page.locator('canvas[aria-label^="3D viewport"]');
+    await view.focus();
+    await view.press('ArrowRight');
+    await page.waitForTimeout(150);
+    const afterInput = await page.evaluate(() => window.__sm.renderCount);
+    assert.ok(afterInput > idleEnd, '3D editor did not render after keyboard pan');
+  }
+
+  // 4. 320px reflow check (aea1f91d)
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.waitForTimeout(100);
+  const reflow = await page.evaluate((sel) => {
+    const main = document.querySelector(sel).getBoundingClientRect();
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      mainW: main.width,
+      mainH: main.height,
+    };
+  }, is3d ? '#viewport' : '#stagewrap');
+  assert.ok(reflow.scrollWidth <= reflow.innerWidth + 2, name + ' 320px overflow: ' + JSON.stringify(reflow));
+  assert.ok(reflow.mainW >= 280 && reflow.mainH >= 240, name + ' 320px crushed workspace: ' + JSON.stringify(reflow));
+  await page.setViewportSize({ width: 1600, height: 1000 });
 }
 
 // Ordinary asset punctuation must survive import, selection and autosave.
@@ -113,6 +245,11 @@ try {
     for (const [tag] of html.matchAll(/<(?:input|textarea|select)\b[^>]*>/g)) {
       if (tag.includes("id=\"'+id+'\"") && html.includes("<label for=\"'+id+'\"")) continue;
       assert.match(tag, /aria-label="[^"]+"/);
+    }
+    if (!name.endsWith('-3d')) {
+      assert.doesNotMatch(html, /#6f6f7d|#6a6a78/i, name + ' low-contrast command palette colors');
+    } else {
+      assert.doesNotMatch(html, /fillStyle\s*=\s*'#5a5a64'/i, name + ' low-contrast contact sheet label');
     }
     const url = 'https://editor.test/' + name + '.html';
     await page.route('**/*', route => {
@@ -272,7 +409,8 @@ try {
     }
     if (name.endsWith('-3d')) await check3dAssets(page);
     else await check2dAssets(page);
-    console.log(name + ' preserved asset punctuation and selection');
+    await checkWaveS(page, name, name.endsWith('-3d'));
+    console.log(name + ' preserved asset punctuation, Wave S a11y/reflow/perf, and selection');
     assert.deepEqual(errors, []);
     console.log(name + ' passed accessible name and contrast checks');
     await page.close();
