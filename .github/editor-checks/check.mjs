@@ -252,9 +252,16 @@ try {
       assert.doesNotMatch(html, /fillStyle\s*=\s*'#5a5a64'/i, name + ' low-contrast contact sheet label');
     }
     const url = 'https://editor.test/' + name + '.html';
+    const samplesDir = resolve('../../app/samples');
     await page.route('**/*', route => {
       const requested = route.request().url();
       if (requested === url) return route.fulfill({ contentType: 'text/html', body: html });
+      const samplePrefix = 'https://editor.test/samples/';
+      if (requested.startsWith(samplePrefix)) {
+        const samplePath = resolve(samplesDir, requested.slice(samplePrefix.length));
+        if (!samplePath.startsWith(samplesDir + sep) || !samplePath.endsWith('.png')) return route.abort();
+        return route.fulfill({ path: samplePath, contentType: 'image/png' });
+      }
       const prefix = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
       if (!requested.startsWith(prefix)) return route.abort();
       const path = resolve(three, requested.slice(prefix.length));

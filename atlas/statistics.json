@@ -115,7 +115,7 @@
       "confidence": "low",
       "highWater": null,
       "name": "tests",
-      "qualifyingSourceCommits": 1,
+      "qualifyingSourceCommits": 2,
       "rebaseline": null
     }
   ],
@@ -158,13 +158,23 @@
         "path": "SECURITY.md"
       },
       {
+        "commits": 1,
+        "lines": 0,
+        "path": "app/samples/blackguard-sprite.png"
+      },
+      {
+        "commits": 1,
+        "lines": 0,
+        "path": "app/samples/blackguard-weapon.png"
+      },
+      {
         "commits": 5,
         "lines": 817,
         "path": "app/sprite-motion-3d.html"
       },
       {
-        "commits": 5,
-        "lines": 833,
+        "commits": 6,
+        "lines": 837,
         "path": "app/sprite-motion.html"
       },
       {
@@ -173,8 +183,8 @@
         "path": "app/sprite-motion.slim.html"
       },
       {
-        "commits": 2,
-        "lines": 99,
+        "commits": 3,
+        "lines": 116,
         "path": "atlas/README.md"
       },
       {
@@ -183,18 +193,18 @@
         "path": "atlas/boundaries.yaml"
       },
       {
-        "commits": 2,
-        "lines": 218,
+        "commits": 3,
+        "lines": 270,
         "path": "atlas/page.json"
       },
       {
-        "commits": 2,
-        "lines": 616,
+        "commits": 3,
+        "lines": 669,
         "path": "atlas/statistics.json"
       },
       {
-        "commits": 2,
-        "lines": 955,
+        "commits": 3,
+        "lines": 1016,
         "path": "atlas/structure.json"
       },
       {
@@ -211,6 +221,11 @@
         "commits": 1,
         "lines": 83,
         "path": "tests/test_placement_paths.py"
+      },
+      {
+        "commits": 1,
+        "lines": 36,
+        "path": "tests/test_sample_bundle.py"
       }
     ]
   },
@@ -218,9 +233,9 @@
     "level": "low",
     "reason": "fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions"
   },
-  "generatedAt": "2027-01-02T13:30:50.643Z",
+  "generatedAt": "2027-01-02T13:43:22.778Z",
   "generatedFrom": {
-    "commit": "6be96db2afad09c6aa35ac65d529b3d97818777d"
+    "commit": "a3bb65003f8cf0655e995be6d18c8ebf5f7bd036"
   },
   "packageImports": {
     "filesWithLeftOutImports": 0,
@@ -241,9 +256,9 @@
     {
       "a": ".github/editor-checks/check.mjs",
       "b": "app/sprite-motion.html",
-      "either": 7,
+      "either": 8,
       "shared": 5,
-      "strength": 0.714286
+      "strength": 0.625
     },
     {
       "a": ".github/editor-checks/check.mjs",
@@ -255,9 +270,9 @@
     {
       "a": "app/sprite-motion-3d.html",
       "b": "app/sprite-motion.html",
-      "either": 6,
+      "either": 7,
       "shared": 4,
-      "strength": 0.666667
+      "strength": 0.571429
     },
     {
       "a": "app/sprite-motion-3d.html",
@@ -269,9 +284,9 @@
     {
       "a": "app/sprite-motion.html",
       "b": "app/sprite-motion.slim.html",
-      "either": 5,
+      "either": 6,
       "shared": 5,
-      "strength": 1
+      "strength": 0.833333
     }
   ],
   "parameters": {
@@ -284,16 +299,16 @@
     "floor": "fallen",
     "floorHeld": false,
     "floorTrigger": "both",
-    "headDate": "2027-01-02T08:07:18-05:00",
+    "headDate": "2027-01-02T08:33:29-05:00",
     "inScopeFiles": 44,
     "pinnedStart": null,
     "priorFloor": "fallen",
-    "qualifyingCommits": 10,
+    "qualifyingCommits": 11,
     "qualifyingMinimum": 30,
     "revisions": 5,
     "shared": 10,
     "sharedFloorUsed": 3,
-    "since": "2026-07-06T13:07:18.000Z",
+    "since": "2026-07-06T13:33:29.000Z",
     "sourceExtensions": [
       ".js",
       ".mjs",

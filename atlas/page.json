@@ -19,57 +19,33 @@
   ],
   "changes": {
     "fileCounts": {
-      "added": 3,
+      "added": 0,
       "assigned": 0,
       "changed": 1,
       "moved": 0,
-      "parts": 2,
+      "parts": 1,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
-        "kind": "landing",
-        "sentence": "app/samples/blackguard-sprite.png is now read by tests/test_sample_bundle.py.",
-        "subjects": [
-          "app/samples/blackguard-sprite.png",
-          "tests/test_sample_bundle.py"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "app/samples/blackguard-weapon.png is now read by tests/test_sample_bundle.py.",
-        "subjects": [
-          "app/samples/blackguard-weapon.png",
-          "tests/test_sample_bundle.py"
-        ]
-      },
-      {
-        "kind": "landing",
-        "sentence": "app/sprite-motion.html is now read by tests/test_sample_bundle.py.",
-        "subjects": [
-          "app/sprite-motion.html",
-          "tests/test_sample_bundle.py"
-        ]
-      },
-      {
         "kind": "counts",
-        "sentence": "3 files added and 1 changed content, across 2 parts.",
+        "sentence": "Nothing structural changed since 2027-01-02; 1 file changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "1657a08ca84508fc60ce502c36c3cc5e33b5bd28",
-      "generatedAt": "2027-01-02T13:01:05.000Z"
+      "commit": "6be96db2afad09c6aa35ac65d529b3d97818777d",
+      "generatedAt": "2027-01-02T13:30:50.643Z"
     },
-    "unchanged": false
+    "unchanged": true
   },
   "changesTogether": [],
   "changesTogetherNote": [
     "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "6be96db2afad09c6aa35ac65d529b3d97818777d",
+  "commit": "a3bb65003f8cf0655e995be6d18c8ebf5f7bd036",
   "defaultBranch": "main",
   "derived": "7 parts, mostly Python (6 files), HTML (3) and JavaScript (1). Work enters through 2 doors; the busiest is Atlas, which reaches 1 part.",
   "doors": [
@@ -132,7 +108,7 @@
   "edges": [],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2027-01-02T13:30:50.643Z",
+  "generatedAt": "2027-01-02T13:43:22.778Z",
   "limits": [
     "1 read uses a path built at run time and is not named here.",
     "2 writes and 5 reads go to a path their caller passes, not to this repository.",

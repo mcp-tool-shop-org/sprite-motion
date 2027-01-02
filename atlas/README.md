@@ -1,17 +1,14 @@
 # sprite-motion: how it works
 
-Mapped at 2027-01-02 from commit 6be96db by Atlas 1.28.0.
+Mapped at 2027-01-02 from commit a3bb650 by Atlas 1.28.0.
 
 ## What this is
 
 7 parts, mostly Python (6 files), HTML (3) and JavaScript (1). Work enters through 2 doors; the busiest is Atlas, which reaches 1 part.
 
-## What changed since 2027-01-02 (1657a08)
+## What changed since 2027-01-02 (6be96db)
 
-- app/samples/blackguard-sprite.png is now read by tests/test_sample_bundle.py.
-- app/samples/blackguard-weapon.png is now read by tests/test_sample_bundle.py.
-- app/sprite-motion.html is now read by tests/test_sample_bundle.py.
-- 3 files added and 1 changed content, across 2 parts.
+Nothing structural changed since 2027-01-02; 1 file changed content.
 
 ## What comes in
 
