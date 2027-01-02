@@ -228,7 +228,7 @@
           "path": ".github/editor-checks/package.json"
         },
         {
-          "hash": "ecc7bab0cb168cdab57773239ab13a8c55ae6eacea7a1e41400095e5762fc2f5",
+          "hash": "4d43bae5049a8e44cdc049d975c619f904924600f396c658e1518d090a957c40",
           "path": ".github/workflows/atlas.yml"
         },
         {
@@ -858,7 +858,7 @@
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "a3bb65003f8cf0655e995be6d18c8ebf5f7bd036",
+    "commit": "c6a8f4c0e6df04b5b8641efcee49f8496146c38c",
     "tracked": 39
   },
   "landings": [
