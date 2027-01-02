@@ -135,7 +135,7 @@ async function checkWaveS(page, name, is3d) {
     const view = page.locator('canvas[aria-label^="3D viewport"]');
     await view.focus();
     await view.press('ArrowRight');
-    await page.waitForTimeout(150);
+    await page.waitForFunction(prev => window.__sm.renderCount > prev, idleEnd, { timeout: 3000 });
     const afterInput = await page.evaluate(() => window.__sm.renderCount);
     assert.ok(afterInput > idleEnd, '3D editor did not render after keyboard pan');
   }
